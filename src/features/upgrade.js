@@ -8,10 +8,11 @@ import { $, HALF } from '../core/config.js';
 import { player, bots } from '../mowers/agents.js';
 import { actx } from '../fx/audio.js';
 import { St } from '../state.js';
+import { Popups } from '../fx/popups.js';
 
-export const PER_LEVEL = 10, MAXLV = 4, GEM = .04, MAXGEM = 25;
+export const PER_LEVEL = 10, MAXLV = 7, GEM = .04, MAXGEM = 25; // 7 levels to match the 7 tall-grass tiers
 export const levelOf = c => Math.min(MAXLV, Math.floor((c || 0) / PER_LEVEL));
-export const sizeOfLevel = lv => 1 + .35 * lv;
+export const sizeOfLevel = lv => 1 + .25 * lv; // level 7 is 2.75x
 export const sizeOf = c => sizeOfLevel(levelOf(c));      // used for remote mowers from their coin count
 export const speedOf = m => 1 + GEM * Math.min(MAXGEM, m.gems || 0);
 
@@ -27,11 +28,16 @@ function apply(m) { m.lv = levelOf(m.coins); m.sz = sizeOfLevel(m.lv); }
 function coin(m) {
   const before = levelOf(m.coins);
   m.coins = (m.coins || 0) + 1; apply(m);
-  if (m === player) { if (m.lv > before) { tone(440, 1760, .5, 'square'); flash(`Level ${m.lv}! Bigger mower`); } paint(); }
+  if (m === player) {
+    if (m.lv > before) { tone(440, 1760, .5, 'square'); Popups.upgradeBurst(m); }
+    else if (m.lv < MAXLV) { const left = PER_LEVEL - (m.coins % PER_LEVEL); Popups.pop(`+1 coin · ${left} to upgrade`, 'coin'); }
+    else Popups.pop('+1 coin', 'coin');
+    paint();
+  }
 }
 function gem(m) {
-  m.gems = Math.min(MAXGEM, (m.gems || 0) + 1);
-  if (m === player) paint();
+  const had = m.gems || 0; m.gems = Math.min(MAXGEM, had + 1);
+  if (m === player) { Popups.pop(m.gems > had ? '+1 SPEED' : 'Top speed', 'spd'); paint(); }
 }
 function beginner(m) { m.coins = 0; m.gems = 0; apply(m); }
 function reset() { for (const m of [player, ...bots]) beginner(m); paint(); }
@@ -63,6 +69,7 @@ function paint() {
   el.textContent = `Lv ${lv}`;
   $('upCoin').textContent = lv >= MAXLV ? 'max' : `${c % PER_LEVEL}/${PER_LEVEL}`;
   $('upSpd').textContent = `+${Math.round((speedOf(player) - 1) * 100)}%`;
-  const t = $('upTip'); if (t) t.textContent = lv >= 2 ? 'Clears all grass at full speed' : lv === 1 ? 'Clears tall grass. Level 2 for the tallest' : 'Level 1 clears tall grass at full speed';
+  const t = $('upTip'); if (t) t.textContent = lv >= MAXLV ? 'Clears every grass tier at full speed' : `Clears grass tier ${lv} at full speed. Tiers go to ${MAXLV}`;
 }
 export const Upgrade = { coin, gem, reset, paint, crush, respawn, levelOf, sizeOf, speedOf };
+window.__up = Upgrade; // debug handle

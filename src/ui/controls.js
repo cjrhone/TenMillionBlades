@@ -50,13 +50,22 @@ go.addEventListener('click', () => {
   canvas.focus();
 });
 if (isTouch) {
-  const joy = $('joy'), knob = joy.firstElementChild; joy.style.display = 'block';
-  let jid = null;
-  const mv = e => { const r = joy.getBoundingClientRect(); let x = (e.clientX - r.left - r.width / 2) / (r.width / 2), y = (e.clientY - r.top - r.height / 2) / (r.height / 2); const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } St.joyX = x; St.joyY = y; knob.style.transform = `translate(${x * 37}px,${y * 37}px)`; };
-  joy.addEventListener('pointerdown', e => { jid = e.pointerId; joy.setPointerCapture(jid); mv(e); e.stopPropagation(); });
-  joy.addEventListener('pointermove', e => { if (e.pointerId === jid) mv(e); });
-  const end = () => { jid = null; St.joyX = St.joyY = 0; knob.style.transform = ''; };
-  joy.addEventListener('pointerup', end); joy.addEventListener('pointercancel', end);
+  // [MOBILE] floating joystick: the first finger down anywhere on the lawn becomes the stick's centre,
+  // dragging steers, and lifting it sends the stick back to its resting spot. A second finger still turns the camera.
+  const joy = $('joy'), knob = joy.firstElementChild; joy.style.display = 'block'; joy.classList.add('idle');
+  let jid = null, cx = 0, cy = 0, R = 60;
+  const place = (x, y) => { R = joy.offsetWidth / 2; joy.style.left = (x - R) + 'px'; joy.style.top = (y - R) + 'px'; joy.style.bottom = 'auto'; };
+  const mv = e => { let x = (e.clientX - cx) / R, y = (e.clientY - cy) / R; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } St.joyX = x; St.joyY = y; knob.style.transform = `translate(${x * R * .58}px,${y * R * .58}px)`; };
+  const start = e => {
+    if (jid !== null || e.pointerType === 'mouse') return;
+    if (e.target !== canvas && e.target !== joy && e.target !== knob) return;
+    jid = e.pointerId; cx = e.clientX; cy = e.clientY; place(cx, cy); joy.classList.replace('idle', 'live'); mv(e);
+    e.stopPropagation(); e.preventDefault();
+  };
+  const end = e => { if (e.pointerId !== jid) return; jid = null; St.joyX = St.joyY = 0; knob.style.transform = ''; joy.style.left = joy.style.top = joy.style.bottom = ''; joy.classList.replace('live', 'idle'); };
+  document.addEventListener('pointerdown', start, true); // capture phase: runs before the camera's drag handler
+  document.addEventListener('pointermove', e => { if (e.pointerId === jid) { mv(e); e.stopPropagation(); } }, true);
+  document.addEventListener('pointerup', end, true); document.addEventListener('pointercancel', end, true);
 }
 // [MOBILE] phones fold the less-used controls behind "More"; the toast can be closed
 $('moreBtn').addEventListener('click', () => { const o = $('rail').classList.toggle('open'); $('moreBtn').setAttribute('aria-expanded', String(o)); $('moreBtn').textContent = o ? 'Less' : 'More'; });

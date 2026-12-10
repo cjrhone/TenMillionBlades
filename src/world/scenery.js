@@ -22,7 +22,7 @@ ${MS.glslDecl}/* MS-HOOK 5a */
     vec3 c = mix(vec3(0.15,0.29,0.08), vec3(0.34,0.52,0.17), smoothstep(0.2, 0.9, m.r)) * (0.9+0.2*n);
     vec2 md = m.gb*2.0-1.0; vec2 tv = normalize(vW - uCam.xz + 1e-4); c *= 1.0 + 0.3*dot(md, tv)*smoothstep(0.2,0.9,m.r);
 ${MS.glslGround}/* MS-HOOK 5b */
-    { float lv = texture(uLevel, vW/${F.toFixed(1)}+0.5).r*2.0; c = mix(c, c*vec3(0.55,0.7,0.5), min(1.0, lv*0.5)*(1.0-smoothstep(0.2,0.9,m.r))); } // [WORLD] tall grass shows from afar and in Overview
+    { float lv = texture(uLevel, vW/${F.toFixed(1)}+0.5).r*7.0; c = mix(c, c*vec3(0.55,0.7,0.5)*(1.0-0.05*lv), min(1.0, lv*0.5)*(1.0-smoothstep(0.2,0.9,m.r))); } // [WORLD] tall grass shows from afar and in Overview
     o = vec4(mix(c, uFog, smoothstep(uFogR.x, uFogR.y, distance(vec3(vW.x, 0.0, vW.y), uCam) /* MS-HOOK 5c: per-pixel fog distance */)), 1.0); }`
 }));
 ground.position.y = 0.001;

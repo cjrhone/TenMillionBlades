@@ -11,7 +11,8 @@ import { scene } from '../core/renderer.js';
 import { G, CELL, CG, CPC, cut, coarseUncut } from '../sim/coverage.js';
 import { fairStream, rng } from '../math/discrepancy.js';
 
-const LG = 64, MAXT = 48, NTREE = 34, NPATCH = 22;
+export const MAXL = 7; // grass levels 0 (normal) to 7 (as tall as the trees)
+const LG = 64, MAXT = 48, NTREE = 34, NPATCH = 26;
 const START = { x: 0, z: -72 };                       // the player's spawn stays clear
 const lev = new Float32Array(LG * LG);
 const texData = new Uint8Array(LG * LG * 4);
@@ -39,14 +40,19 @@ function gen(s) {
   // and very tall (-1) everywhere on the lawn, so no region is all hard grass
   const pr = rng(s ^ 0x9a7c4e5);
   patches = fairStream(pr, NPATCH, { S0: -HALF + 4, SPAN: F - 8, minD: 14,
-    avoid: (x, z) => Math.hypot(x - START.x, z - START.z) < 18 ? 1e4 : 0 }).map(p => ({ x: p.x, z: p.z, L: p.kind > 0 ? 1 : 2, r: 7 + pr() * 7, ph: pr() * 6.283 }));
+    avoid: (x, z) => Math.hypot(x - START.x, z - START.z) < 18 ? 1e4 : 0 }).map((p, i) => {
+      // the balancing walk splits patches evenly into low tiers (+1: levels 1-3) and high tiers (-1: levels 4-7)
+      const L = p.kind > 0 ? 1 + (i % 3) : 4 + (i % 4);
+      return { x: p.x, z: p.z, L, r: L >= 4 ? 4 + pr() * 4 : 6 + pr() * 6, ph: pr() * 6.283 };
+    });
   for (let j = 0; j < LG; j++) for (let i = 0; i < LG; i++) {
     const x = -HALF + (i + .5) * F / LG, z = -HALF + (j + .5) * F / LG; let L = 0;
     for (const p of patches) {
       const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz), w = p.r * (1 + .18 * Math.sin(Math.atan2(dz, dx) * 3 + p.ph));
-      if (d < w) L = Math.max(L, p.L); else if (p.L === 2 && d < w * 1.5) L = Math.max(L, 1); // very tall patches have a tall rim
+      // each patch is a stepped mound: its own level inside, then one level lower every quarter radius outwards
+      const k = d < w ? 0 : Math.ceil((d - w) / (.28 * w)); if (k < p.L) L = Math.max(L, p.L - k);
     }
-    lev[j * LG + i] = L; const o = (j * LG + i) * 4; texData[o] = texData[o + 1] = texData[o + 2] = Math.round(L * 127.5); texData[o + 3] = 255;
+    lev[j * LG + i] = L; const o = (j * LG + i) * 4; texData[o] = texData[o + 1] = texData[o + 2] = Math.round(L / MAXL * 255); texData[o + 3] = 255;
   }
   tex.needsUpdate = true;
   // per-cell score weight, coarse level for bot planning, and the cells under trunks (never mowable)
@@ -87,11 +93,12 @@ function reset() {
 
 // speed multiplier for a mower in uncut grass that is too tall for its size
 function drag(m) {
-  const fx = m.x + Math.sin(m.h) * .6 * (m.sz || 1), fz = m.z + Math.cos(m.h) * .6 * (m.sz || 1);
+  const ah = 1.25 * (m.sz || 1); // look just past the cut disc (which reaches ~0.97 x size ahead), or the mower would always see cut grass
+  const fx = m.x + Math.sin(m.h) * ah, fz = m.z + Math.cos(m.h) * ah;
   const i = Math.max(0, Math.min(G - 1, Math.floor((fx + HALF) / CELL))), j = Math.max(0, Math.min(G - 1, Math.floor((fz + HALF) / CELL)));
   if (cut[j * G + i]) return 1;
   const d = Math.max(0, levelAt(fx, fz) - (m.lv || 0)); // grass levels above the mower's level
-  return 1 / (1 + 2.5 * d + .5 * d * d);              // one level too tall: 0.25x, two: 0.125x
+  return Math.max(.08, 1 / (1 + 2.5 * d + .5 * d * d)); // one level too tall: 0.25x, two: 0.125x, floor 0.08x
 }
 
 // trunks are solid: push local mowers out

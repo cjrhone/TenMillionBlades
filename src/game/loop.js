@@ -1,5 +1,6 @@
 // src/game/loop.js (generated split of the merged build; edit freely)
 import { St } from '../state.js';
+import { Popups } from '../fx/popups.js';
 import { World } from '../world/lawnWorld.js';
 import { Score } from '../features/score.js';
 import { $, TIERS } from '../core/config.js';
@@ -40,6 +41,7 @@ export function frame(now) {
   drawMowers();
   updateParticles(dt);
   if (AT.busy) AT.camera(); else updateCamera(dt); // [AUTOTUNE] fixed benchmark shots while tuning
+  Popups.update(dt, !AT.busy && Math.abs(player.v) > .3); // [UPGRADE] floating text, arrows and the slowdown warning
   drawDbg(now); // [NETCODE v2]
   common.uTime.value = time; common.uCam.value.copy(camera.position);
   { const fr = common.uFogR.value, tn = overview ? 200 : 70, tf = overview ? 600 : 320, kk = 1 - Math.exp(-dt * 2); fr.x += (tn - fr.x) * kk; fr.y += (tf - fr.y) * kk; scene.fog.near = fr.x; scene.fog.far = fr.y; }

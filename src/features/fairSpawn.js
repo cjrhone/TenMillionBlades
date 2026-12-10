@@ -133,7 +133,7 @@ FairSpawn = (() => {
     g2.fillStyle = '#17301a'; g2.fillRect(0, 0, W, W);
     const px = x => (x - S0) / SPAN * W, pz = z => (1 - (z - S0) / SPAN) * W;   // +z (forward at start) is up
     // [WORLD] tall grass patches (lighter) and very tall (straw), then the balance tint on top
-    for (const p of World.patches) { g2.fillStyle = p.L === 2 ? 'rgba(200,190,90,.34)' : 'rgba(130,190,80,.3)'; g2.beginPath(); g2.arc(px(p.x), pz(p.z), p.r / SPAN * W * (p.L === 2 ? 1.25 : 1), 0, 7); g2.fill(); }
+    for (const p of World.patches) for (let k = p.L; k >= 1; k--) { g2.fillStyle = `rgba(20,60,15,${.12 + .03 * k})`; g2.beginPath(); g2.arc(px(p.x), pz(p.z), p.r * (1 + .28 * (p.L - k)) / SPAN * W, 0, 7); g2.fill(); } // darker = taller
     for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) {
       const d = c8[j * 8 + i] - per; if (!d) continue;
       g2.fillStyle = d < 0 ? `rgba(240,70,85,${Math.min(.85, -d * .2)})` : `rgba(160,110,245,${Math.min(.85, d * .17)})`;

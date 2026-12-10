@@ -163,7 +163,8 @@ export function init() {
 // closer than NEAR_R form the "contact" list that collision walks every frame (a Verlet list:
 // NEAR_R leaves room for two mowers closing at full speed between rebuilds). Pairs of two remote
 // mowers are skipped, because their owners simulate them.
-PAIR_R = 8; NEAR_R = 4; AVOID_R = 6; PAIR_MS = 100; HG = Math.ceil(F / PAIR_R);
+PAIR_R = 8; NEAR_R = 4.5; // [UPGRADE] room for level-7 mowers (contact radius up to 4.3 m)
+ AVOID_R = 6; PAIR_MS = 100; HG = Math.ceil(F / PAIR_R);
 cellHead = new Int16Array(HG * HG); cellNext = new Int16Array(MAXM + 8);
 occ = new Int16Array(CG * CG); // mowers per 4 m coarse cell, remote ones included
 coarseOf = (x, z) => clamp(Math.floor((z + HALF) / 4), 0, CG - 1) * CG + clamp(Math.floor((x + HALF) / 4), 0, CG - 1);

@@ -216,3 +216,17 @@ body.touch #start li.tch{display:list-item}
  #fs.min .fsS:not(.up) span:not(:first-child),#fs.min .upTip{display:none}
  #fs .fsS{font-size:12px;gap:1px 8px}
 }
+/* [UPGRADE] floating text and arrows */
+#pops{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden}
+#pops .pt{position:absolute;left:0;top:0;white-space:nowrap;font-weight:800;font-size:16px;letter-spacing:.2px;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.45),0 0 12px rgba(0,0,0,.35);opacity:0}
+#pops .pt.coin{color:var(--acc)}
+#pops .pt.spd{color:#7fdcff;font-size:18px}
+#pops .pt.warn{color:#ff8a7a;font-size:15px}
+#pops .pt.big{font-size:30px;color:var(--acc);letter-spacing:1px}
+#pops .arw{position:absolute;left:0;top:0;width:18px;height:24px;opacity:0;clip-path:polygon(50% 0,100% 45%,68% 45%,68% 100%,32% 100%,32% 45%,0 45%)}
+#pops .arw.up{background:linear-gradient(#fff6b0,#ffd23f 50%,#8bd450)}
+#pops .arw.down{width:14px;height:18px;background:linear-gradient(#ff5d4d,#ffb0a5);clip-path:polygon(32% 0,68% 0,68% 55%,100% 55%,50% 100%,0 55%,32% 55%)}
+@media(max-width:700px){#pops .pt{font-size:14px}#pops .pt.big{font-size:24px}}
+/* [MOBILE] floating joystick: rests faintly at the bottom middle, jumps to wherever a thumb lands */
+#joy.idle{opacity:.45}
+#joy.live{opacity:1}
