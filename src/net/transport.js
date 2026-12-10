@@ -1,5 +1,6 @@
 // src/net/transport.js (generated split of the merged build; edit freely)
 import { St } from '../state.js';
+import { sizeOf } from '../features/upgrade.js';
 import { $, F, HALF } from '../core/config.js';
 import { scene } from '../core/renderer.js';
 import { COLORS, bots, clamp, myColor, myName, player, removeBot, wrap } from '../mowers/agents.js';
@@ -92,6 +93,10 @@ export function updRemote(p) {
     const v = pr.sc.split(',').map(x => Math.max(0, Math.min(1e6, parseInt(x, 10) || 0)));
     r.me.mowed = v[0] || 0; r.bots.forEach((b, i) => { b.mowed = v[i + 1] || 0; });
   }
+  if (typeof pr.cz === 'string' && pr.e === St.epoch && pr.cz.length < 600) {
+    const v = pr.cz.split(',').map(x => Math.max(0, Math.min(99, parseInt(x, 10) || 0)));
+    r.me.coins = v[0] || 0; r.me.sz = sizeOf(r.me.coins); r.bots.forEach((b, i) => { b.coins = v[i + 1] || 0; b.sz = sizeOf(b.coins); });
+  }
   r.sr = pr.sr === 1;
   r.m = num(pr.m, 0, 1000) || 0; r.need = pr.need === 1;
   const e = num(pr.e, 0, 1e14) || 0; r.e = e;
@@ -127,7 +132,7 @@ export function applySnap(bytes) {
 }
 
 export function shouldServe() {
-  let best = myPeer, bm = Math.round(St.cutCount / (G * G) * 1000);
+  let best = myPeer, bm = Math.round(St.cutCount / (G * G - (St.blocked || 0)) * 1000);
   for (const r of remotes.values()) if (!r.sim && !r.need && (r.m > bm || (r.m === bm && r.peer < best))) { best = r.peer; bm = r.m; }
   return best === myPeer && bm > 0;
 }
@@ -135,12 +140,12 @@ export function shouldServe() {
 export function sendPresence() {
   const live = !!room && room.connected();
   if (!live && !sims.length) return;
-  const o = { v: 2, n: myName, c: myColor, p: [+player.x.toFixed(2), +player.z.toFixed(2), +player.h.toFixed(3)], b: encBotsOf(bots), e: St.epoch, m: Math.round(St.cutCount / (G * G) * 1000), need: needSnap ? 1 : null, sr: sectorsOK ? 1 : 0, sc: [player, ...bots].map(m => m.mowed | 0).join(',') }; // [SCORE] cells mowed by me, then each of my bots
+  const o = { v: 2, n: myName, c: myColor, p: [+player.x.toFixed(2), +player.z.toFixed(2), +player.h.toFixed(3)], b: encBotsOf(bots), e: St.epoch, m: Math.round(St.cutCount / (G * G - (St.blocked || 0)) * 1000), need: needSnap ? 1 : null, sr: sectorsOK ? 1 : 0, sc: [player, ...bots].map(m => m.mowed | 0).join(','), cz: [player, ...bots].map(m => m.coins | 0).join(',') }; // [UPGRADE] cz: coins per mower, so others draw and cut our mowers at the right size // [SCORE] cells mowed by me, then each of my bots
   if (snapPayload) { o.s0 = snapPayload.slice(0, 950); o.s1 = snapPayload.slice(950, 1900); o.s2 = snapPayload.slice(1900); o.se = St.epoch; }
   else { o.s0 = o.s1 = o.s2 = o.se = null; }
   let len = JSON.stringify(o).length;
   if (len > 3900) { delete o.b; len = JSON.stringify(o).length; }
-  if (len > 3900) { delete o.sc; len = JSON.stringify(o).length; } // [SCORE] scores are dropped before the lawn snapshot
+  if (len > 3900) { delete o.sc; delete o.cz; len = JSON.stringify(o).length; } // [SCORE] scores are dropped before the lawn snapshot
   if (!snapPayload) lastLobbyBytes = len;
   netOut(len);
   if (live) room.presence(o).catch(() => { });

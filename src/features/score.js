@@ -2,12 +2,12 @@
 // lawn cells it cuts first. When the whole lawn is mowed, the mower with the most cells wins.
 import { St } from '../state.js';
 import { $ } from '../core/config.js';
-import { G } from '../sim/coverage.js';
+import { World } from '../world/lawnWorld.js';
 import { player, bots } from '../mowers/agents.js';
 import { remotes } from '../net/transport.js';
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const pctOf = n => (n / (G * G) * 100);
+const pctOf = n => (n / World.totalW * 100); // [WORLD] share of all the grass, tall grass weighted by its height level
 const fmtPct = n => { const p = pctOf(n); return (p >= 10 ? p.toFixed(1) : p.toFixed(2)) + '%'; };
 const label = m => m === player ? 'You' : m.name || (m.human ? 'Player' : 'Bot');
 
@@ -18,7 +18,7 @@ function everyone() {
 }
 function ranked() { return everyone().slice().sort((a, b) => (b.mowed || 0) - (a.mowed || 0)); }
 
-function reset() { for (const m of everyone()) m.mowed = 0; $('lbList').innerHTML = ''; $('lbMe').textContent = '–'; }
+function reset() { for (const m of everyone()) { m.mowed = 0; if (m.remote) { m.coins = 0; m.sz = 1; } } $('lbList').innerHTML = ''; $('lbMe').textContent = '–'; }
 
 function update() {
   const r = ranked(), me = r.indexOf(player);

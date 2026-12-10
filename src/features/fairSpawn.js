@@ -8,6 +8,9 @@ import { overview } from '../game/camera.js';
 import { time } from '../game/loop.js';
 import { bots, clamp, player } from '../mowers/agents.js';
 import { CELL, G, cut } from '../sim/coverage.js';
+import { fairStream, rng } from '../math/discrepancy.js';
+import { World } from '../world/lawnWorld.js';
+import { Upgrade } from './upgrade.js';
 
 export let FairSpawn;
 
@@ -27,12 +30,11 @@ FairSpawn = (() => {
   // ---- pure math core (no rendering): seeded layouts + discrepancy metric ----
   const N = 256, K = 14, MG = 16, SPAN = F - 4, S0 = -SPAN / 2;   // spawn area is the lawn minus a 2 m rim
   const LEVELS = [2, 4, 8, 16];
-  function rng(s) { s >>>= 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   const cellOf = (v, g) => Math.min(g - 1, Math.max(0, Math.floor((v - S0) / SPAN * g)));
   // Naive: every pickup is an independent uniform point with a coin-flip kind.
   function genNaive(seed) {
     const r = rng(seed ^ 0x9e3779b9), out = [];
-    for (let n = 0; n < N; n++) out.push({ x: S0 + r() * SPAN, z: S0 + r() * SPAN, kind: r() < .5 ? 1 : -1 });
+    for (let n = 0; n < N; n++) { const x = S0 + r() * SPAN, z = S0 + r() * SPAN, kind = r() < .5 ? 1 : -1; if (World.inTree(x, z)) { n--; continue; } out.push({ x, z, kind }); } // [WORLD] no pickups inside trunks
     return out;
   }
   // Fair: an online discrepancy-balanced stream. Each new pickup
@@ -42,30 +44,9 @@ FairSpawn = (() => {
   //      against whichever kind is currently ahead in the regions that contain the point.
   // Every prefix of the stream is balanced, so it also works for trickle or wave spawning.
   function genFair(seed) {
-    const r = rng(seed ^ 0x51ed270b), out = [];
-    const cnt = LEVELS.map(g => new Float32Array(g * g)), row = new Float32Array(MG), col = new Float32Array(MG);
-    const SL = [2, 4, 8, 16], sg = SL.map(g => new Float32Array(g * g)), srow = new Float32Array(MG), scol = new Float32Array(MG);
-    let sAll = 0;
-    for (let n = 0; n < N; n++) {
-      let bx = 0, bz = 0, bs = Infinity;
-      for (let k = 0; k < K; k++) {
-        const x = S0 + r() * SPAN, z = S0 + r() * SPAN;
-        let s = r() * .5;
-        for (let l = 0; l < LEVELS.length; l++) { const g = LEVELS[l]; s += cnt[l][cellOf(z, g) * g + cellOf(x, g)] * g * g; }
-        s += (row[cellOf(z, MG)] + col[cellOf(x, MG)]) * MG;
-        for (let m = 0; m < n; m++) { const dx = out[m].x - x, dz = out[m].z - z; if (dx * dx + dz * dz < 16) { s += 400; break; } }
-        if (s < bs) { bs = s; bx = x; bz = z; }
-      }
-      for (let l = 0; l < LEVELS.length; l++) { const g = LEVELS[l]; cnt[l][cellOf(bz, g) * g + cellOf(bx, g)]++; }
-      row[cellOf(bz, MG)]++; col[cellOf(bx, MG)]++;
-      let dot = sAll * .5 + srow[cellOf(bz, MG)] + scol[cellOf(bx, MG)];
-      for (let l = 0; l < SL.length; l++) { const g = SL[l]; dot += sg[l][cellOf(bz, g) * g + cellOf(bx, g)]; }
-      const kind = r() < Math.min(1, Math.max(0, .5 - dot / 1.2)) ? 1 : -1;
-      for (let l = 0; l < SL.length; l++) { const g = SL[l]; sg[l][cellOf(bz, g) * g + cellOf(bx, g)] += kind; }
-      srow[cellOf(bz, MG)] += kind; scol[cellOf(bx, MG)] += kind; sAll += kind;
-      out.push({ x: bx, z: bz, kind });
-    }
-    return out;
+    // [WORLD] the stream itself now lives in src/math/discrepancy.js and is shared with trees and tall-grass patches;
+    // pickups stay clear of tree trunks
+    return fairStream(rng(seed ^ 0x51ed270b), N, { S0, SPAN, K, minD: 4, prior: World.trees });
   }
   // Balance metric: the worst error over EVERY grid-aligned rectangle of a 16x16 grid (18,496 regions).
   // gap = |pickups inside - fair share for that area|, mix = |coins - turbos| inside.
@@ -102,6 +83,7 @@ FairSpawn = (() => {
     const s = (St.epoch % 4294967296) >>> 0;
     if (s !== seed) { seed = s; lay.fair = genFair(s); lay.naive = genNaive(s); st.fair = measure(lay.fair); st.naive = measure(lay.naive); }
     coins = botCoins = 0; boost = 0; for (const b of bots) b.fsBoost = 0;
+    Upgrade.reset(); // [UPGRADE] everyone starts small on a new lawn
     place();
   }
   function setMode(m) { if (m === mode) return; mode = m; place(); }
@@ -114,6 +96,7 @@ FairSpawn = (() => {
     let who = null, bd = 6;
     for (const m of St.mowers) { const dx = m.x - it.x, dz = m.z - it.z, d = dx * dx + dz * dz; if (d < bd) { bd = d; who = m; } }
     if (!who || who.remote) return;                       // remote mowers score on their own screen
+    if (it.kind > 0) Upgrade.coin(who); // [UPGRADE] every coin grows the mower that collected it
     if (who === player) { if (it.kind > 0) { coins++; blip(880, 1320); } else { boost = 6; blip(300, 900); } }
     else if (it.kind > 0) botCoins++; else who.fsBoost = 6;
   }
@@ -151,6 +134,8 @@ FairSpawn = (() => {
     const W = el.map.width, c8 = st[mode].c8, cs = W / 8, per = N / 64;
     g2.fillStyle = '#17301a'; g2.fillRect(0, 0, W, W);
     const px = x => (x - S0) / SPAN * W, pz = z => (1 - (z - S0) / SPAN) * W;   // +z (forward at start) is up
+    // [WORLD] tall grass patches (lighter) and very tall (straw), then the balance tint on top
+    for (const p of World.patches) { g2.fillStyle = p.L === 2 ? 'rgba(200,190,90,.34)' : 'rgba(130,190,80,.3)'; g2.beginPath(); g2.arc(px(p.x), pz(p.z), p.r / SPAN * W * (p.L === 2 ? 1.25 : 1), 0, 7); g2.fill(); }
     for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) {
       const d = c8[j * 8 + i] - per; if (!d) continue;
       g2.fillStyle = d < 0 ? `rgba(240,70,85,${Math.min(.85, -d * .2)})` : `rgba(160,110,245,${Math.min(.85, d * .17)})`;
@@ -158,6 +143,7 @@ FairSpawn = (() => {
     }
     g2.strokeStyle = 'rgba(255,255,255,.13)'; g2.lineWidth = 1; g2.beginPath();
     for (let i = 1; i < 8; i++) { g2.moveTo(i * cs, 0); g2.lineTo(i * cs, W); g2.moveTo(0, i * cs); g2.lineTo(W, i * cs); } g2.stroke();
+    g2.fillStyle = '#0c1f0a'; for (const t of World.trees) { g2.beginPath(); g2.arc(px(t.x), pz(t.z), 4.5 * t.s, 0, 7); g2.fill(); } // [WORLD] trees
     for (const it of items) {
       g2.globalAlpha = it.on ? 1 : .22; g2.fillStyle = it.kind > 0 ? '#ffd23f' : '#4cc9f0';
       g2.beginPath(); g2.arc(px(it.x), pz(it.z), it.on ? 3.4 : 2.2, 0, 7); g2.fill();

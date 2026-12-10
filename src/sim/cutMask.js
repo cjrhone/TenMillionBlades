@@ -38,7 +38,7 @@ stampMat = raw({
   uniforms: {},
   vertexShader: `in vec3 position; in vec4 aS; out vec2 vL; out vec2 vF;
   void main(){ vL = position.xy; float h = aS.z; vec2 f = vec2(sin(h), cos(h)); vec2 r = vec2(f.y, -f.x); vF = f;
-    vec2 c = aS.xy + f*0.35; vec2 w = c + r*position.x*0.68 + f*position.y*0.45;
+    vec2 c = aS.xy + f*0.35*aS.w; vec2 w = c + (r*position.x*0.68 + f*position.y*0.45)*aS.w; // [UPGRADE] aS.w = mower size
     gl_Position = vec4(w/${HALF.toFixed(1)}, 0.0, 1.0); }`,
   fragmentShader: `in vec2 vL; in vec2 vF; out vec4 o;
   void main(){ float a = (1.0-smoothstep(0.72,1.0,abs(vL.x))) * (1.0-smoothstep(0.55,1.0,abs(vL.y))) * 0.9; o = vec4(1.0, vF*0.5+0.5, a); }`,

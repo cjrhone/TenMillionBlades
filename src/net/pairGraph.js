@@ -69,8 +69,9 @@ export function pairTick(now) {
 export function separate() {
   for (let k = 0; k < nearA.length; k++) {
     const a = nearA[k], b = nearB[k], dx = b.x - a.x, dz = b.z - a.z, d2 = dx * dx + dz * dz;
-    if (d2 > 2.4 || d2 < 1e-6) continue;
-    const d = Math.sqrt(d2), push = (1.55 - d) * .5, nx = dx / d, nz = dz / d;
+    const rr = .775 * ((a.sz || 1) + (b.sz || 1)); // [UPGRADE] contact radius grows with mower size
+    if (d2 > rr * rr || d2 < 1e-6) continue;
+    const d = Math.sqrt(d2), push = (rr - d) * .5, nx = dx / d, nz = dz / d;
     if (!a.remote) { a.x -= nx * push; a.z -= nz * push; }
     if (!b.remote) { b.x += nx * push; b.z += nz * push; }
   }

@@ -1,5 +1,6 @@
 // src/mowers/agents.js (generated split of the merged build; edit freely)
 import { St } from '../state.js';
+import { World } from '../world/lawnWorld.js';
 import { HALF } from '../core/config.js';
 import { toggleView } from '../game/camera.js';
 import { time } from '../game/loop.js';
@@ -36,7 +37,8 @@ export function pickTarget(b) {
   for (let c = 0; c < CG * CG; c++) {
     const u = coarseUncut[c]; if (u <= 0) continue;
     const cx = -HALF + (c % CG + .5) * 4, cz = -HALF + (((c / CG) | 0) + .5) * 4;
-    const s = -Math.hypot(cx - b.x, cz - b.z) - claims[c] * 28 + u * .06 + Math.random() * 3 - (occ[c] - (c === own ? 1 : 0)) * 9;
+    const s = -Math.hypot(cx - b.x, cz - b.z) - claims[c] * 28 + u * .06 + Math.random() * 3 - (occ[c] - (c === own ? 1 : 0)) * 9
+      - Math.max(0, 4 * World.coarseLevel(c) - Math.min(12, b.coins || 0)) * 5; // [WORLD] small bots prefer grass they can cut at speed
     if (s > bs) { bs = s; best = c; }
   }
   b.co = best;
@@ -53,8 +55,8 @@ export function updateBot(b, dt) {
     else { tx = Math.sin(time * .2 + b.x) * 60; tz = Math.cos(time * .17 + b.z) * 60; }
   }
   const da = wrap(Math.atan2(tx - b.x, tz - b.z) - b.h), mt = 2.4 * dt;
-  b.h = wrap(b.h + clamp(da + b.av, -mt, mt)); // [NETCODE v2] b.av steers around neighbours from the pair graph
-  b.v += (3.8 * Math.max(.22, Math.cos(da)) * b.slow - b.v) * Math.min(1, dt * 3); // [NETCODE v2] b.slow yields
+  b.h = wrap(b.h + clamp(da + b.av + World.avoid(b), -mt, mt)); // [NETCODE v2] b.av steers around neighbours from the pair graph; [WORLD] and trunks
+  b.v += (3.8 * Math.max(.22, Math.cos(da)) * b.slow * World.drag(b) - b.v) * Math.min(1, dt * 3); // [NETCODE v2] b.slow yields; [WORLD] tall grass drags small mowers
   b.x += Math.sin(b.h) * b.v * dt; b.z += Math.cos(b.h) * b.v * dt;
 }
 
@@ -63,7 +65,7 @@ export function updatePlayer(dt) {
   let st = (keys.KeyA || keys.ArrowLeft ? 1 : 0) - (keys.KeyD || keys.ArrowRight ? 1 : 0) - St.joyX;
   th = clamp(th, -1, 1); st = clamp(st, -1, 1);
   const max = keys.ShiftLeft || keys.ShiftRight ? 9.5 : 6.5;
-  const tv = th > 0 ? th * max : th * 2.8;
+  const tv = (th > 0 ? th * max : th * 2.8) * World.drag(player); // [WORLD] tall grass is a crawl until coins grow the mower
   player.v += (tv - player.v) * Math.min(1, dt * (th ? 2.2 : 3));
   player.h = wrap(player.h + st * dt * 2.2 * clamp(player.v / 2.5, -1, 1));
   player.x += Math.sin(player.h) * player.v * dt; player.z += Math.cos(player.h) * player.v * dt;

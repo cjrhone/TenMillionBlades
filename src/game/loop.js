@@ -1,5 +1,6 @@
 // src/game/loop.js (generated split of the merged build; edit freely)
 import { St } from '../state.js';
+import { World } from '../world/lawnWorld.js';
 import { Score } from '../features/score.js';
 import { $, TIERS } from '../core/config.js';
 import { camera, renderer, scene } from '../core/renderer.js';
@@ -33,6 +34,7 @@ export function frame(now) {
   FairSpawn.update(dt); // FAIR-SPAWN hook 2/2: turbo, pickup collection, readout
   pairTick(now); // [NETCODE v2] spatial hash pair graph (10 Hz) feeding avoidance and crowd logic
   separate();    // [NETCODE v2] collision only walks the near-pair list
+  World.collide(St.mowers); // [WORLD] trunks are solid
   cutAndStamp();
   MS.step(dt); /* MS-HOOK 10 */
   drawMowers();
@@ -52,7 +54,7 @@ export function frame(now) {
   fpsN++; fpsT += rdt;
   if (fpsT > .5) {
     fps = fpsN / fpsT; fpsN = 0; fpsT = 0;
-    const pct = St.cutCount / (G * G) * 100;
+    const pct = St.cutCount / (G * G - (St.blocked || 0)) * 100; // [WORLD] trunk cells can't be mowed
     $('sFps').textContent = Math.round(fps); $('sDr').textContent = drawn.toLocaleString();
     if (!ab) { if (St.fpsHold > 0) St.fpsHold--; else { fpsBy[St.packed ? 1 : 0] = fps; showAB(); } } // PACKING v2
     dbgReadout(now); // [NETCODE v2]

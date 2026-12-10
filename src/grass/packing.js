@@ -1,6 +1,7 @@
 // src/grass/packing.js (generated split of the merged build; edit freely)
 import * as THREE from 'three';
 import { St } from '../state.js';
+import { World } from '../world/lawnWorld.js';
 import { PACK_CTR, PACK_JIT, isTouch } from '../core/config.js';
 import { raw, renderer } from '../core/renderer.js';
 import { bladeGeo, grassVS } from './grass.js';
@@ -12,7 +13,7 @@ export function hexGrid(g, s) { return [Math.max(4, Math.round(g * Math.sqrt(s *
 
 export function measInit() {
   const flat = new THREE.DataTexture(new Uint8Array([0, 128, 128, 255]), 1, 1, THREE.RGBAFormat, THREE.UnsignedByteType); flat.needsUpdate = true;
-  const mat = raw({ uniforms: { ...MS.uniforms, uMsMode: { value: 0 }, uMsLod: { value: 0 }, uMask: { value: flat }, // [MERGE] multiscale uniforms present but sim off
+  const mat = raw({ uniforms: { ...MS.uniforms, uMsMode: { value: 0 }, uMsLod: { value: 0 }, uLevel: { value: World.flatTex } /* [WORLD] measure at normal height */, uMask: { value: flat }, // [MERGE] multiscale uniforms present but sim off
     uTime: { value: 0 }, uCam: { value: new THREE.Vector3(St.CH / 2, 5, St.CH / 2) }, uFogR: { value: new THREE.Vector2(1e5, 2e5) }, uCH: { value: St.CH },
     uG: { value: new THREE.Vector2(100, 100) }, uWidth: { value: .04 }, uPack: { value: 0 }, uJit: { value: PACK_JIT }, uCtr: { value: PACK_CTR } },
     vertexShader: grassVS, fragmentShader: `in vec3 vCol; in float vFogF; out vec4 o; void main(){ o = vec4(1.0, vCol.g*0.0, vFogF*0.0, 1.0); }`, side: THREE.DoubleSide });

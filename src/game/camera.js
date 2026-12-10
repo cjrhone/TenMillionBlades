@@ -15,8 +15,8 @@ export function updateCamera(dt) {
     camera.position.lerp(camT, 1 - Math.exp(-dt * 2)); camera.lookAt(0, 0, 0);
   } else {
     if (!drag) camYaw *= Math.exp(-dt * .6);
-    const a = player.h + camYaw, h = 2.2 + camDist * .3;
-    camT.set(player.x - Math.sin(a) * camDist, h, player.z - Math.cos(a) * camDist);
+    const a = player.h + camYaw, k = .55 + .45 * (player.sz || 1), cd = camDist * k, h = (2.2 + camDist * .3) * k; // [UPGRADE] camera backs off as the mower grows
+    camT.set(player.x - Math.sin(a) * cd, h, player.z - Math.cos(a) * cd);
     camera.position.lerp(camT, 1 - Math.exp(-dt * 5)); camera.position.y = Math.max(1, camera.position.y);
     camera.lookAt(player.x + Math.sin(player.h) * 2, .9, player.z + Math.cos(player.h) * 2);
   }

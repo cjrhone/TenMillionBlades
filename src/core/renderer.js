@@ -17,7 +17,7 @@ catch (e) { $('fatal').style.display = 'grid'; throw e; }
 St.pr = Math.min(devicePixelRatio || 1, isTouch ? 1.5 : 1.75);
 renderer.setPixelRatio(St.pr);
 renderer.setSize(innerWidth, innerHeight);
-scene = new THREE.Scene();
+scene = new THREE.Scene(); window.__scene = scene; // debug handle
 SKYH = new THREE.Vector3(0.80, 0.88, 0.90);
 scene.fog = new THREE.Fog(new THREE.Color().setRGB(SKYH.x, SKYH.y, SKYH.z, THREE.SRGBColorSpace), 70, 320);
 camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.05, 900);

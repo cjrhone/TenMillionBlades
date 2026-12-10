@@ -4,9 +4,19 @@ A browser lawn-mowing game with a ten-million-blade lawn drawn on the GPU. You d
 
 > **Status: tested only on a software renderer.** Every feature was built and checked in headless Chrome running SwiftShader (a CPU renderer that manages about 1 to 3 FPS). Nothing has run on a real GPU yet, and online play has only been tried against a local mock of the room service. The frame-rate gains below are estimates, not measurements on a real GPU.
 
+## The world
+
+Each lawn is procedurally generated from the shared lawn epoch, so every player in a room gets the same one. Placement uses the same discrepancy-balanced stream as the pickups (`src/math/discrepancy.js`):
+
+- **Trees:** 34 trunks, spread so that every region of the lawn gets its fair share, at least 11 m apart and clear of the spawn point. Trunks are solid, and bots steer around them. The cells under them are left out of the lawn total.
+- **Grass levels:** 22 tall-grass patches. The balancing walk splits them evenly between *tall* (level 1, about 2× normal height) and *very tall* (level 2, about 2.9× normal height, with a tall rim), so no part of the lawn is all hard grass. The level field is a 64×64 texture that the blade shader reads. The ground shader tints tall grass, so you can see it from far away and in Overview.
+- **Pickups:** 256 coins and gems, as before. They now stay clear of trees.
+
+**Coins grow your mower.** Each coin adds 12.5% to the size of the mower that collected it, up to 2.5× at 12 coins. A bigger mower cuts a wider strip (the CPU cut disc and the GPU stamp both scale), is drawn bigger, pushes harder in collisions, and gets a camera that pulls back. **Tall grass is slow:** a mower moving into uncut grass that is too tall for it slows to `1 / (1 + 0.75 × max(0, 4 × level − coins))` of its normal speed. With no coins that is 0.25× in tall grass and 0.14× in very tall grass. 4 coins clear tall grass at full speed, and 8 coins clear everything. Small bots prefer grass they can cut quickly. Mower sizes are shared online (presence field `cz`), so every client draws and cuts other players' mowers at the right size.
+
 ## How to win
 
-Every mower gets credit for each patch of lawn it cuts first. That includes you, your bots, other players and their bots. When the whole lawn is mowed (99.5% of the 0.5 m coverage cells), the mower that cut the most grass wins. A podium shows the top five, plus your place if you're not in it. The **Most grass wins** panel shows the leaders and your rank while you play. In online games, each player's client counts its own mowers and shares those totals in its lobby presence (`sc`). With Regrowth on, cut grass grows back and can be mowed again for more credit, so the lawn takes longer to finish.
+Every mower gets credit for each patch of lawn it cuts first, and taller grass is worth more: each cell counts as 1 + its grass level. That includes you, your bots, other players and their bots. When the whole lawn is mowed (99.5% of the 0.5 m coverage cells), the mower that cut the most grass wins. A podium shows the top five, plus your place if you're not in it. The **Most grass wins** panel shows the leaders and your rank while you play. In online games, each player's client counts its own mowers and shares those totals in its lobby presence (`sc`). With Regrowth on, cut grass grows back and can be mowed again for more credit, so the lawn takes longer to finish.
 
 ## Run it
 
@@ -74,7 +84,7 @@ Each blade now has state: a bend vector, a regrowth clock and an agitation value
 - **Math/AI:** AlphaEvolve-style search, an evolutionary loop that mutates and recombines candidates, scores each one on a real measurement and keeps the fittest.
 - **Genome (10 genes):** blade count, blade segments, near and far LOD distances, mid and far density, chunk size, shader variant (full or lite), **blade layout (classic or hex packed)** and render scale.
 - **Measurement:** each candidate flies three fixed camera shots. A 1-pixel `readPixels` at the end of each timed frame blocks until the GPU finishes, so the number is real GPU headroom and is not capped by vsync.
-- **Runs by itself:** on the first visit (no saved profile in this browser), a 6-generation run starts about a second after the page loads, behind the start card, which shows its progress. You can start playing during the run, but the camera stays on autopilot until it ends. Later visits load the saved profile, and **Auto-tune → Evolve again** runs the full 10 generations.
+- **Runs by itself:** on the first visit (no saved profile in this browser), a loading screen covers the camera fly-through while a 5-generation run times candidates, and its progress bar follows the generations. **Skip tuning** ends the run early and keeps the best genome found so far. Later visits load the saved profile, and **Auto-tune → Evolve again** runs another 5 generations.
 - **Fitness:** `100 × quality × min(1, fps / (target × 1.15))²`, plus a small bonus for headroom. Quality comes from a weighted model of the settings, not from comparing images. The best genome is applied and saved in `localStorage` (`tmb.autotune.v1`), and it loads on your next visit.
 
 ## How the merge fits together

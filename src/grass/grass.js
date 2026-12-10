@@ -1,6 +1,7 @@
 // src/grass/grass.js (generated split of the merged build; edit freely)
 import * as THREE from 'three';
 import { St } from '../state.js';
+import { World } from '../world/lawnWorld.js';
 import { $, F, HALF, PACK_CTR, PACK_JIT, TIERS } from '../core/config.js';
 import { SKYH, raw, renderer, scene } from '../core/renderer.js';
 import { bladeWidth, hexGrid, packScale } from './packing.js';
@@ -28,7 +29,7 @@ export function buildChunks() {
     const cx = -HALF + St.CH * (i + .5), cz = -HALF + St.CH * (j + .5);
     m.position.set(cx, 0, cz); m.frustumCulled = false; m.matrixAutoUpdate = false; m.updateMatrix();
     scene.add(m);
-    chunks.push({ m, box: new THREE.Box3(new THREE.Vector3(cx - St.CH / 2 - .5, 0, cz - St.CH / 2 - .5), new THREE.Vector3(cx + St.CH / 2 + .5, .45, cz + St.CH / 2 + .5)) });
+    chunks.push({ m, box: new THREE.Box3(new THREE.Vector3(cx - St.CH / 2 - .5, 0, cz - St.CH / 2 - .5), new THREE.Vector3(cx + St.CH / 2 + .5, 1.2, cz + St.CH / 2 + .5)) }); // [WORLD] tall grass reaches ~1 m
   }
 }
 
@@ -62,10 +63,11 @@ export function applyTier() {
 // top-level setup, part 1 (main.js runs the parts in the original order)
 export function init() {
 // ---------- grass ----------
-common = { uMask: { value: maskRT.texture }, uTime: { value: 0 }, uCam: { value: new THREE.Vector3() }, uFog: { value: SKYH }, uFogR: { value: new THREE.Vector2(70, 320) }, uCH: { value: St.CH }, ...MS.uniforms /* MS-HOOK 3 */ }; // [AUTOTUNE] uCH: chunk size as a uniform
+common = { uLevel: { value: World.tex } /* [WORLD] */, uMask: { value: maskRT.texture }, uTime: { value: 0 }, uCam: { value: new THREE.Vector3() }, uFog: { value: SKYH }, uFogR: { value: new THREE.Vector2(70, 320) }, uCH: { value: St.CH }, ...MS.uniforms /* MS-HOOK 3 */ }; // [AUTOTUNE] uCH: chunk size as a uniform
 grassVS = `in vec3 position;
 uniform mat4 modelMatrix, viewMatrix, projectionMatrix;
-uniform sampler2D uMask; uniform float uTime, uWidth, uCH; uniform vec3 uCam; uniform vec2 uFogR; // [AUTOTUNE] uCH = chunk size
+uniform sampler2D uMask, uLevel; uniform float uTime, uWidth, uCH; // [WORLD] uLevel = grass level field
+ uniform vec3 uCam; uniform vec2 uFogR; // [AUTOTUNE] uCH = chunk size
 uniform vec2 uG; uniform float uPack, uJit, uCtr; // PACKING v2: uG = blades per chunk along x and z
 out vec3 vCol; out float vFogF;
 ${MS.glslDecl}/* MS-HOOK 4a */
@@ -94,6 +96,7 @@ void main(){
 ${MS.glslBladeA}/* MS-HOOK 4b */
   vec2 md = m.gb*2.0-1.0; float ml = length(md); md = ml > 0.05 ? md/ml : vec2(0.0, 1.0);
   float tall = mix(0.17, 0.34, r3*r3);
+  float lev = textureLod(uLevel, wp/${F.toFixed(1)}+0.5, 0.0).r*2.0; tall *= 1.0 + 0.95*lev; // [WORLD] grass levels: up to 2.9x taller
   float H = mix(tall, 0.045+0.03*r4, cutA);
   float yaw = r4*6.2832; vec2 sd = vec2(cos(yaw), sin(yaw));
   float t = position.y;
@@ -107,6 +110,7 @@ ${MS.glslBladeA}/* MS-HOOK 4b */
 ${MS.glslBladeB}/* MS-HOOK 4c */
   vec3 p; p.xz = wp + sd*position.x*w + lean*H*t*t; p.y = H*t*(1.0-0.2*dot(lean, lean));
   vec3 tipU = mix(vec3(0.33,0.55,0.14), vec3(0.50,0.69,0.21), r1);
+  tipU = mix(tipU, vec3(0.47,0.56,0.18), lev*0.3); // [WORLD] tall grass reads a little more like meadow
   vec3 tipC = mix(vec3(0.52,0.74,0.27), vec3(0.64,0.82,0.34), r1);
   vec3 tip = mix(tipU, tipC, cutA);
   vec2 toV = normalize(wp - uCam.xz + 1e-4);

@@ -5,6 +5,7 @@ import { FairSpawn } from '../features/fairSpawn.js';
 import { bots } from '../mowers/agents.js';
 import { fsScene, resetMat, rtPass } from './cutMask.js';
 import { MS } from './multiscale.js';
+import { World } from '../world/lawnWorld.js';
 import { Score } from '../features/score.js';
 
 export let G, CELL, CG, CPC, cut, coarseUncut, claims, roundStart;
@@ -13,19 +14,20 @@ export function clearGrid() { cut.fill(0); coarseUncut.fill(CPC * CPC); St.cutCo
 
 export function setCut(i, j) { const k = j * G + i; if (MS.cutT) MS.cutT[k] = MS.clock; /* MS-HOOK 1 */ if (cut[k]) return 0; cut[k] = 1; St.cutCount++; coarseUncut[((j / CPC) | 0) * CG + ((i / CPC) | 0)]--; return 1; }
 
+export let discW = 0; // [SCORE] grass-weighted total of the cells the last markDisc() call cut
 export function markDisc(cx, cz, r) {
-  let n = 0;
+  let n = 0; discW = 0;
   const i0 = Math.max(0, Math.floor((cx - r + HALF) / CELL)), i1 = Math.min(G - 1, Math.floor((cx + r + HALF) / CELL));
   const j0 = Math.max(0, Math.floor((cz - r + HALF) / CELL)), j1 = Math.min(G - 1, Math.floor((cz + r + HALF) / CELL));
   for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
     const x = -HALF + (i + .5) * CELL - cx, z = -HALF + (j + .5) * CELL - cz;
-    if (x * x + z * z <= r * r) n += setCut(i, j);
+    if (x * x + z * z <= r * r && setCut(i, j)) { n++; discW += World.cellWeight(j * G + i); }
   }
   return n;
 }
 
 export function resetLawn() {
-  clearGrid(); rtPass(fsScene, resetMat); St.finished = false; roundStart = performance.now(); $('toast').style.display = 'none'; MS.reset(); /* MS-HOOK 2 */
+  clearGrid(); World.reset(); /* [WORLD] trees, grass levels, unmowable trunk cells */ rtPass(fsScene, resetMat); St.finished = false; roundStart = performance.now(); $('toast').style.display = 'none'; MS.reset(); /* MS-HOOK 2 */
   for (const b of bots) { b.tgt = -1; if (b.co >= 0) claims[b.co]--; b.co = -1; }
   FairSpawn.reset(); // FAIR-SPAWN hook 1/2: new pickup layout for the new lawn
   Score.reset(); // [SCORE] new lawn, new contest

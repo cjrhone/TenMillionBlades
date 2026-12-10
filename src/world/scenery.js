@@ -16,12 +16,13 @@ ground = new THREE.Mesh(new THREE.PlaneGeometry(F, F).rotateX(-Math.PI / 2), raw
   uniforms: common,
   vertexShader: `in vec3 position; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; uniform vec3 uCam; out vec2 vW; out float vD;
   void main(){ vec4 w = modelMatrix*vec4(position, 1.0); vW = w.xz; vD = distance(w.xyz, uCam); gl_Position = projectionMatrix*viewMatrix*w; }`,
-  fragmentShader: `uniform sampler2D uMask; uniform vec3 uFog, uCam; uniform vec2 uFogR; in vec2 vW; in float vD; out vec4 o;
+  fragmentShader: `uniform sampler2D uMask, uLevel; uniform vec3 uFog, uCam; uniform vec2 uFogR; in vec2 vW; in float vD; out vec4 o;
 ${MS.glslDecl}/* MS-HOOK 5a */
   void main(){ vec4 m = texture(uMask, vW/${F.toFixed(1)}+0.5); float n = fract(sin(dot(floor(vW*3.0), vec2(12.9898,78.233)))*43758.5453);
     vec3 c = mix(vec3(0.15,0.29,0.08), vec3(0.34,0.52,0.17), smoothstep(0.2, 0.9, m.r)) * (0.9+0.2*n);
     vec2 md = m.gb*2.0-1.0; vec2 tv = normalize(vW - uCam.xz + 1e-4); c *= 1.0 + 0.3*dot(md, tv)*smoothstep(0.2,0.9,m.r);
 ${MS.glslGround}/* MS-HOOK 5b */
+    { float lv = texture(uLevel, vW/${F.toFixed(1)}+0.5).r*2.0; c = mix(c, c*vec3(1.22,1.14,0.72), lv*0.32*(1.0-smoothstep(0.2,0.9,m.r))); } // [WORLD] tall grass shows from afar and in Overview
     o = vec4(mix(c, uFog, smoothstep(uFogR.x, uFogR.y, distance(vec3(vW.x, 0.0, vW.y), uCam) /* MS-HOOK 5c: per-pixel fog distance */)), 1.0); }`
 }));
 ground.position.y = 0.001;

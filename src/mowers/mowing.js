@@ -7,7 +7,7 @@ import { spawnClip } from '../fx/particles.js';
 import { time } from '../game/loop.js';
 import { chunks, geos, mats } from '../grass/grass.js';
 import { P_ALL, P_BOT, P_HUM, shadow } from './models.js';
-import { markDisc } from '../sim/coverage.js';
+import { markDisc, discW } from '../sim/coverage.js';
 import { MAXM, rtPass, stampArr, stampAttr, stampGeo, stampScene } from '../sim/cutMask.js';
 import { MS } from '../sim/multiscale.js';
 
@@ -15,12 +15,13 @@ export let tm, bm, q, v3, one, up, colr, frustum, pm, drawn;
 
 // [NETCODE v2] END distance graph -----------------------------------------------------------------
 
+const szv = new THREE.Vector3(1, 1, 1);
 export function drawMowers() {
   const counts = new Map(); let hi = 0, bi = 0;
   const allParts = [...P_ALL, ...P_HUM, ...P_BOT];
   for (const p of allParts) counts.set(p, 0);
   St.mowers.forEach((m, idx) => {
-    q.setFromAxisAngle(up, m.h); v3.set(m.x, Math.sin(time * 34 + idx) * .012, m.z); bm.compose(v3, q, one);
+    q.setFromAxisAngle(up, m.h); v3.set(m.x, Math.sin(time * 34 + idx) * .012, m.z); bm.compose(v3, q, szv.setScalar(m.sz || 1)); // [UPGRADE] scaled model
     const groups = m.human ? [P_ALL, P_HUM] : [P_ALL, P_BOT];
     for (const grp of groups) for (const p of grp) {
       let c = counts.get(p);
@@ -38,8 +39,8 @@ export function drawMowers() {
       counts.set(p, c);
     }
     tm.makeScale(1, 1, 1.3).setPosition(m.x + Math.sin(m.h) * .1, .03, m.z + Math.cos(m.h) * .1);
-    bm.compose(v3.set(m.x, .03, m.z), q, v3.clone().set(.95, 1, 1.25)); shadow.setMatrixAt(idx, bm);
-    if (m.tag) m.tag.position.set(m.x, 2.35, m.z);
+    bm.compose(v3.set(m.x, .03, m.z), q, v3.clone().set(.95 * (m.sz || 1), 1, 1.25 * (m.sz || 1))); shadow.setMatrixAt(idx, bm);
+    if (m.tag) m.tag.position.set(m.x, 1.2 + 1.15 * (m.sz || 1), m.z);
   });
   for (const p of allParts) { p.im.count = counts.get(p); p.im.instanceMatrix.needsUpdate = true; if (p.im.instanceColor) p.im.instanceColor.needsUpdate = true; }
   shadow.count = St.mowers.length; shadow.instanceMatrix.needsUpdate = true;
@@ -49,9 +50,10 @@ export function cutAndStamp() {
   const n = Math.min(St.mowers.length, MAXM);
   for (let i = 0; i < n; i++) {
     const m = St.mowers[i];
-    stampArr[i * 4] = m.x; stampArr[i * 4 + 1] = m.z; stampArr[i * 4 + 2] = m.h; stampArr[i * 4 + 3] = 1;
-    const got = markDisc(m.x + Math.sin(m.h) * .35, m.z + Math.cos(m.h) * .35, .62);
-    if (got) m.mowed = (m.mowed || 0) + got; // [SCORE] first mower to cut a cell gets the credit (in mower-list order within a frame)
+    const sz = m.sz || 1; // [UPGRADE] bigger mowers cut a wider swath
+    stampArr[i * 4] = m.x; stampArr[i * 4 + 1] = m.z; stampArr[i * 4 + 2] = m.h; stampArr[i * 4 + 3] = sz;
+    const got = markDisc(m.x + Math.sin(m.h) * .35 * sz, m.z + Math.cos(m.h) * .35 * sz, .62 * sz);
+    if (got) m.mowed = (m.mowed || 0) + discW; // [SCORE] taller grass counts for more (weight 1 + level) // [SCORE] first mower to cut a cell gets the credit (in mower-list order within a frame)
     if (got && Math.random() < .8) { const dx = m.x - camera.position.x, dz = m.z - camera.position.z; if (dx * dx + dz * dz < 2500) spawnClip(m); }
   }
   stampGeo.instanceCount = n; stampAttr.needsUpdate = true;

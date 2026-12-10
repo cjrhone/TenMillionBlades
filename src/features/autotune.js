@@ -102,7 +102,8 @@ AT = (() => {
   // ----- the run -----
   function start(auto) {
     if (A.busy || ab) return;
-    MAXGEN = auto === true ? 6 : 10; A.auto = auto === true; // [AUTO-RUN] // [MERGE] never tune while the packing A/B test is running
+    MAXGEN = 5; A.auto = auto === true; // [AUTO-RUN] 5 generations (was 10)
+    if (A.auto) { $('loader').hidden = false; $('start').style.visibility = 'hidden'; } // [LOADER] hide the camera fly-through // [MERGE] never tune while the packing A/B test is running
     target = +$('evoTarget').value || 60;
     prev = { evoOn: St.evoOn, autoQ: St.autoQ, R: Object.assign({}, St.R) };
     ensureOption();
@@ -150,7 +151,7 @@ AT = (() => {
     cur.fps = (cur.fps * cur.n + fps) / (cur.n + 1); cur.n++;
     cur.fit = fitness(cur.q, cur.fps);
     if (!pop.includes(cur)) pop.push(cur);
-    dots.push({ x: gen + (genEvals + .5) / genSize, y: cur.fit }); genEvals++;
+    dots.push({ x: gen + (genEvals + .5) / genSize, y: cur.fit }); genEvals++; tuneNote();
     pop.sort((a, b) => b.fit - a.fit); A.best = pop[0];
     $('evoFps').textContent = cur.fps >= 100 ? Math.round(cur.fps) : cur.fps.toFixed(1);
     $('evoQ').textContent = Math.round(cur.q * 100) + '%'; $('evoFit').textContent = cur.fit.toFixed(1);
@@ -170,6 +171,7 @@ AT = (() => {
   }
   function finish() {
     A.busy = false; cur = null; queue = []; $('evoBanner').style.display = 'none';
+    if (A.auto) { $('loader').hidden = true; $('start').style.visibility = ''; } // [LOADER]
     if (!pop.length) { // stopped before anything was measured: put things back
       St.evoOn = prev.evoOn; St.autoQ = prev.autoQ; St.R = prev.R; A.best = A.best || null; applyTier();
       msg('Stopped before any candidate finished. Nothing changed.'); return A.refresh();
@@ -227,6 +229,11 @@ AT = (() => {
   // [AUTO-RUN] progress line on the start card while the automatic first run is going
   function tuneNote() {
     const el = $('startTune'); if (!el) return;
+    if (A.busy && A.auto) { // [LOADER] progress on the loading screen
+      const f = Math.min(1, (gen + genEvals / Math.max(1, genSize)) / MAXGEN);
+      $('ldBar').style.width = (4 + 96 * f).toFixed(1) + '%';
+      $('ldMsg').textContent = `Generation ${Math.min(gen + 1, MAXGEN)} of ${MAXGEN} · candidate ${Math.min(genEvals + 1, genSize)} of ${genSize}${A.best ? ` · best so far ${Math.round(A.best.fps || 0)} FPS` : ''}`;
+    }
     if (A.busy) { el.hidden = false; el.textContent = `Tuning graphics for this device: generation ${Math.min(gen + 1, MAXGEN)} of ${MAXGEN}. You can start now; the camera comes back when it finishes.`; }
     else if (A.auto && A.best) { el.hidden = false; el.textContent = `Graphics tuned: about ${Math.round(A.best.fps)} FPS of headroom at ${Math.round(A.best.q * 100)}% quality.`; }
     else el.hidden = true;
@@ -260,6 +267,7 @@ AT = (() => {
   $('evoBtn').addEventListener('click', () => { $('evo').hidden = !$('evo').hidden; A.refresh(); });
   $('evoX').addEventListener('click', () => { $('evo').hidden = true; });
   $('evoGo').addEventListener('click', () => { if (A.busy) { stopAsked = true; } else start(); });
+  $('ldSkip').addEventListener('click', () => { if (A.busy) { stopAsked = true; $('ldMsg').textContent = 'Finishing the current candidate…'; } }); // [LOADER]
   $('evoAB').addEventListener('click', () => { if (St.evoOn) useDefaults(); else A.useBest(); });
   $('evoForget').addEventListener('click', forget);
   $('evoTarget').addEventListener('change', e => { target = +e.target.value || 60; });
@@ -267,7 +275,11 @@ AT = (() => {
 
   if (load()) { A.useBest(); msg(`Your saved profile is active: about ${Math.round(A.best.fps)} FPS of GPU headroom at ${Math.round(A.best.q * 100)}% quality. Evolve again any time, for example after a driver update or on a different screen.`); }
   // [AUTO-RUN] no saved profile on this browser: evolve one automatically shortly after load
-  else setTimeout(() => { if (!A.busy && !St.evoOn) { msg('First visit on this device, so the grass settings are evolving automatically. Stop any time.'); start(true); } }, 1200);
+  else { // [LOADER] cover the screen right away, start the run once the first frames have compiled the shaders
+    $('loader').hidden = false; $('start').style.visibility = 'hidden';
+    setTimeout(() => { if (!A.busy && !St.evoOn) { msg('First visit on this device, so the grass settings are evolving automatically. Stop any time.'); start(true); }
+      if (!A.busy) { $('loader').hidden = true; $('start').style.visibility = ''; } }, 1200);
+  }
   A.refresh();
   return A;
 })();
