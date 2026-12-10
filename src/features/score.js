@@ -18,7 +18,7 @@ function everyone() {
 }
 function ranked() { return everyone().slice().sort((a, b) => (b.mowed || 0) - (a.mowed || 0)); }
 
-function reset() { for (const m of everyone()) { m.mowed = 0; if (m.remote) { m.coins = 0; m.sz = 1; } } $('lbList').innerHTML = ''; $('lbMe').textContent = '–'; }
+function reset() { for (const m of everyone()) { m.mowed = 0; if (m.remote) { m.coins = 0; m.sz = 1; m.lv = 0; } } $('lbList').innerHTML = ''; $('lbMe').textContent = '–'; }
 
 function update() {
   const r = ranked(), me = r.indexOf(player);

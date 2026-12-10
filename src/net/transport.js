@@ -1,6 +1,6 @@
 // src/net/transport.js (generated split of the merged build; edit freely)
 import { St } from '../state.js';
-import { sizeOf } from '../features/upgrade.js';
+import { sizeOf, levelOf } from '../features/upgrade.js';
 import { $, F, HALF } from '../core/config.js';
 import { scene } from '../core/renderer.js';
 import { COLORS, bots, clamp, myColor, myName, player, removeBot, wrap } from '../mowers/agents.js';
@@ -94,8 +94,8 @@ export function updRemote(p) {
     r.me.mowed = v[0] || 0; r.bots.forEach((b, i) => { b.mowed = v[i + 1] || 0; });
   }
   if (typeof pr.cz === 'string' && pr.e === St.epoch && pr.cz.length < 600) {
-    const v = pr.cz.split(',').map(x => Math.max(0, Math.min(99, parseInt(x, 10) || 0)));
-    r.me.coins = v[0] || 0; r.me.sz = sizeOf(r.me.coins); r.bots.forEach((b, i) => { b.coins = v[i + 1] || 0; b.sz = sizeOf(b.coins); });
+    const v = pr.cz.split(',').map(x => Math.max(0, Math.min(999, parseInt(x, 10) || 0)));
+    r.me.coins = v[0] || 0; r.me.sz = sizeOf(r.me.coins); r.me.lv = levelOf(r.me.coins); r.bots.forEach((b, i) => { b.coins = v[i + 1] || 0; b.sz = sizeOf(b.coins); b.lv = levelOf(b.coins); });
   }
   r.sr = pr.sr === 1;
   r.m = num(pr.m, 0, 1000) || 0; r.need = pr.need === 1;

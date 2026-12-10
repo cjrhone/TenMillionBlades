@@ -9,10 +9,10 @@ A browser lawn-mowing game with a ten-million-blade lawn drawn on the GPU. You d
 Each lawn is procedurally generated from the shared lawn epoch, so every player in a room gets the same one. Placement uses the same discrepancy-balanced stream as the pickups (`src/math/discrepancy.js`):
 
 - **Trees:** 34 trunks, spread so that every region of the lawn gets its fair share, at least 11 m apart and clear of the spawn point. Trunks are solid, and bots steer around them. The cells under them are left out of the lawn total.
-- **Grass levels:** 22 tall-grass patches. The balancing walk splits them evenly between *tall* (level 1, about 2× normal height) and *very tall* (level 2, about 2.9× normal height, with a tall rim), so no part of the lawn is all hard grass. The level field is a 64×64 texture that the blade shader reads. The ground shader tints tall grass, so you can see it from far away and in Overview.
+- **Grass levels:** 22 tall-grass patches. The balancing walk splits them evenly between *tall* (level 1, about 2.9× normal height, roughly 0.7 m) and *very tall* (level 2, about 4.8×, roughly 1.2 m, with a tall rim). Tall grass is a darker green, so no part of the lawn is all hard grass. The level field is a 64×64 texture that the blade shader reads. The ground shader tints tall grass, so you can see it from far away and in Overview.
 - **Pickups:** 256 coins and gems, as before. They now stay clear of trees.
 
-**Coins grow your mower.** Each coin adds 12.5% to the size of the mower that collected it, up to 2.5× at 12 coins. A bigger mower cuts a wider strip (the CPU cut disc and the GPU stamp both scale), is drawn bigger, pushes harder in collisions, and gets a camera that pulls back. **Tall grass is slow:** a mower moving into uncut grass that is too tall for it slows to `1 / (1 + 0.75 × max(0, 4 × level − coins))` of its normal speed. With no coins that is 0.25× in tall grass and 0.14× in very tall grass. 4 coins clear tall grass at full speed, and 8 coins clear everything. Small bots prefer grass they can cut quickly. Mower sizes are shared online (presence field `cz`), so every client draws and cuts other players' mowers at the right size.
+**Coins level your mower up.** Every 10 coins is an instant level-up, to a maximum of level 4. Each level makes the mower 35% bigger, so it cuts a wider strip (the CPU cut disc and the GPU stamp both scale), is drawn bigger and gets a camera that pulls back. **Bigger flattens smaller:** when a mower of a higher level touches one of a lower level, the smaller one is out. It restarts at the edge of the lawn as a beginner mower (level 0, no speed boosts) and keeps the grass it has already mowed. Each client decides this only for its own mowers. **Blue gems** add a permanent +4% speed for the rest of the run, up to +100%. **Tall grass is slow:** a mower driving into uncut grass taller than its level slows to `1 / (1 + 2.5d + 0.5d²)` of its normal speed, where d is how many levels too tall the grass is. That is 0.25× for one level and 0.125× for two. Level 1 clears tall grass at full speed, and level 2 clears everything. Small bots prefer grass they can cut quickly. Coin counts are shared online (presence field `cz`), so every client sees other players' mowers at the right size and level.
 
 ## How to win
 
@@ -129,7 +129,7 @@ Each module exports its functions plus an `init()` that holds its top-level setu
 
 ## Phones
 
-At widths up to 700 px, or heights up to 500 px (a phone held sideways), the bottom bar shows only Bots, Fill, Overview and **More**. More opens the other controls. The stats panel shows FPS and Mowed, and you tap it to see the other rows. The leaderboard stays visible, the fair-spawn panel starts collapsed, the joystick sits above the bar, and the Auto-tune lab opens as a bottom sheet.
+At widths up to 700 px, or heights up to 500 px (a phone held sideways), the bottom bar shows only Bots, Fill, Overview and **More**. More opens the other controls. The stats panel shows FPS and Mowed, and you tap it to see the other rows. The leaderboard stays visible, the fair-spawn panel starts collapsed, the joystick sits at the bottom middle, under the mower, and the Auto-tune lab opens as a bottom sheet.
 
 ## Known limits
 

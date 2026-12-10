@@ -96,14 +96,12 @@ FairSpawn = (() => {
     let who = null, bd = 6;
     for (const m of St.mowers) { const dx = m.x - it.x, dz = m.z - it.z, d = dx * dx + dz * dz; if (d < bd) { bd = d; who = m; } }
     if (!who || who.remote) return;                       // remote mowers score on their own screen
-    if (it.kind > 0) Upgrade.coin(who); // [UPGRADE] every coin grows the mower that collected it
-    if (who === player) { if (it.kind > 0) { coins++; blip(880, 1320); } else { boost = 6; blip(300, 900); } }
-    else if (it.kind > 0) botCoins++; else who.fsBoost = 6;
+    if (it.kind > 0) Upgrade.coin(who); else Upgrade.gem(who); // [UPGRADE] coins level up every 10, gems add permanent speed
+    if (who === player) { if (it.kind > 0) { coins++; blip(880, 1320); } else blip(300, 900); }
+    else if (it.kind > 0) botCoins++;
   }
   function update(dt) {
-    // turbo: extra forward motion for boosted local mowers (host speed code is untouched)
-    if (boost > 0) { boost -= dt; if (player.v > 0) { player.x += Math.sin(player.h) * player.v * .6 * dt; player.z += Math.cos(player.h) * player.v * .6 * dt; } }
-    for (const b of bots) if (b.fsBoost > 0) { b.fsBoost -= dt; b.x += Math.sin(b.h) * b.v * .6 * dt; b.z += Math.cos(b.h) * b.v * .6 * dt; }
+    // [UPGRADE] gems no longer give a 6 s turbo: they are a permanent speed step (see upgrade.js)
     // collect + draw
     let nc = 0, nb = 0; const big = overview ? 4.2 : 1, y0 = overview ? 2.4 : .78;
     for (let i = 0; i < items.length; i++) {
@@ -129,7 +127,7 @@ FairSpawn = (() => {
   }
   function drawMap() {
     $('fsCoin').textContent = coins; $('fsBot').textContent = botCoins;
-    const bo = $('fsBoost'); bo.textContent = boost > 0 ? 'Turbo ' + boost.toFixed(0) + 's' : left + ' left'; bo.className = boost > 0 ? 'on' : '';
+    const bo = $('fsBoost'); bo.textContent = left + ' left'; bo.className = '';
     if (el.panel.classList.contains('min') || !st[mode]) return;
     const W = el.map.width, c8 = st[mode].c8, cs = W / 8, per = N / 64;
     g2.fillStyle = '#17301a'; g2.fillRect(0, 0, W, W);

@@ -1,22 +1,68 @@
-// Coins grow mowers. Each coin adds 12.5% to a mower's size, up to 2.5x at 12 coins. A bigger mower
-// cuts a wider swath (the cut disc and the GPU stamp both scale), and it can drive through taller
-// grass at full speed: grass level 1 needs 4 coins, level 2 needs 8 (see World.drag).
-import { $ } from '../core/config.js';
+// Mower progression for the run.
+//  - Coins: every 10 coins is an instant level-up (max level 4). Each level makes the mower 35% bigger,
+//    so it cuts a wider strip, and lets it drive through one more grass level at full speed.
+//  - Gems: each blue gem is a small permanent speed boost (+4%) for the rest of the run.
+//  - Crushing: a mower of a higher level that drives into a smaller one flattens it. The flattened
+//    mower restarts at the lawn edge as a beginner (level 0, no speed boosts). Its mowed score stays.
+import { $, HALF } from '../core/config.js';
 import { player, bots } from '../mowers/agents.js';
+import { actx } from '../fx/audio.js';
+import { St } from '../state.js';
 
-export const MAXC = 12;
-export const sizeOf = c => 1 + .125 * Math.min(MAXC, c || 0);
+export const PER_LEVEL = 10, MAXLV = 4, GEM = .04, MAXGEM = 25;
+export const levelOf = c => Math.min(MAXLV, Math.floor((c || 0) / PER_LEVEL));
+export const sizeOfLevel = lv => 1 + .35 * lv;
+export const sizeOf = c => sizeOfLevel(levelOf(c));      // used for remote mowers from their coin count
+export const speedOf = m => 1 + GEM * Math.min(MAXGEM, m.gems || 0);
 
+function tone(f0, f1, len = .25, type = 'triangle') {
+  if (!actx || !St.soundOn) return;
+  try { const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime; o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + len * .6);
+    g.gain.setValueAtTime(.09, t); g.gain.exponentialRampToValueAtTime(.0001, t + len); o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + len + .02); } catch (e) { }
+}
+let flashT = 0;
+function flash(text) { const el = $('flash'); if (!el) return; el.textContent = text; el.classList.add('on'); clearTimeout(flashT); flashT = setTimeout(() => el.classList.remove('on'), 2200); }
+
+function apply(m) { m.lv = levelOf(m.coins); m.sz = sizeOfLevel(m.lv); }
 function coin(m) {
-  m.coins = (m.coins || 0) + 1; m.sz = sizeOf(m.coins);
+  const before = levelOf(m.coins);
+  m.coins = (m.coins || 0) + 1; apply(m);
+  if (m === player) { if (m.lv > before) { tone(440, 1760, .5, 'square'); flash(`Level ${m.lv}! Bigger mower`); } paint(); }
+}
+function gem(m) {
+  m.gems = Math.min(MAXGEM, (m.gems || 0) + 1);
   if (m === player) paint();
 }
-function reset() { for (const m of [player, ...bots]) { m.coins = 0; m.sz = 1; } paint(); }
+function beginner(m) { m.coins = 0; m.gems = 0; apply(m); }
+function reset() { for (const m of [player, ...bots]) beginner(m); paint(); }
+
+// big crushes small: called for every contact pair. Only our own (local) mowers can be flattened here;
+// other players flatten theirs on their own screens.
+function crush(a, b) {
+  const la = a.lv || 0, lb = b.lv || 0; if (la === lb) return false;
+  const [big, small] = la > lb ? [a, b] : [b, a];
+  if (small.remote) return false;
+  respawn(small);
+  if (small === player) { tone(220, 55, .6, 'sawtooth'); flash(`Flattened by ${big === player ? 'you' : big.name || 'a bigger mower'}! Back to a beginner mower`); }
+  else if (big === player) { tone(660, 330, .3); flash(`You flattened ${small.name || 'a mower'}!`); }
+  big.crushes = (big.crushes || 0) + 1;
+  return true;
+}
+function respawn(m) {
+  beginner(m);
+  const s = Math.random() * 4, u = (Math.random() * 2 - 1) * (HALF - 4), e = HALF - 1.5;
+  const [x, z] = s < 1 ? [u, -e] : s < 2 ? [u, e] : s < 3 ? [-e, u] : [e, u];
+  m.x = x; m.z = z; m.h = Math.atan2(-x, -z); m.v = 0;
+  if (!m.human) { m.tgt = -1; m.wander = .5; }
+  if (m === player) paint();
+}
+
 function paint() {
   const el = $('upSz'); if (!el) return;
-  const c = Math.min(MAXC, player.coins || 0);
-  el.textContent = sizeOf(c).toFixed(2).replace(/0$/, '') + '×';
-  const tip = c >= 8 ? 'clears all grass at full speed' : c >= 4 ? `${8 - c} more coin${8 - c > 1 ? 's' : ''} for the tallest grass` : `${4 - c} more coin${4 - c > 1 ? 's' : ''} for tall grass`;
-  el.title = tip; const t = $('upTip'); if (t) t.textContent = tip;
+  const c = player.coins || 0, lv = levelOf(c);
+  el.textContent = `Lv ${lv}`;
+  $('upCoin').textContent = lv >= MAXLV ? 'max' : `${c % PER_LEVEL}/${PER_LEVEL}`;
+  $('upSpd').textContent = `+${Math.round((speedOf(player) - 1) * 100)}%`;
+  const t = $('upTip'); if (t) t.textContent = lv >= 2 ? 'Clears all grass at full speed' : lv === 1 ? 'Clears tall grass. Level 2 for the tallest' : 'Level 1 clears tall grass at full speed';
 }
-export const Upgrade = { coin, reset, paint, sizeOf };
+export const Upgrade = { coin, gem, reset, paint, crush, respawn, levelOf, sizeOf, speedOf };

@@ -1,6 +1,7 @@
 // src/net/pairGraph.js (generated split of the merged build; edit freely)
 import * as THREE from 'three';
 import { St } from '../state.js';
+import { Upgrade } from '../features/upgrade.js';
 import { $, F, HALF } from '../core/config.js';
 import { scene } from '../core/renderer.js';
 import { clamp, player, wrap } from '../mowers/agents.js';
@@ -71,6 +72,7 @@ export function separate() {
     const a = nearA[k], b = nearB[k], dx = b.x - a.x, dz = b.z - a.z, d2 = dx * dx + dz * dz;
     const rr = .775 * ((a.sz || 1) + (b.sz || 1)); // [UPGRADE] contact radius grows with mower size
     if (d2 > rr * rr || d2 < 1e-6) continue;
+    if (Upgrade.crush(a, b)) continue; // [UPGRADE] a higher-level mower flattens a smaller one on contact
     const d = Math.sqrt(d2), push = (rr - d) * .5, nx = dx / d, nz = dz / d;
     if (!a.remote) { a.x -= nx * push; a.z -= nz * push; }
     if (!b.remote) { b.x += nx * push; b.z += nz * push; }

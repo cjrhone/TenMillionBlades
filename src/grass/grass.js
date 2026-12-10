@@ -29,7 +29,7 @@ export function buildChunks() {
     const cx = -HALF + St.CH * (i + .5), cz = -HALF + St.CH * (j + .5);
     m.position.set(cx, 0, cz); m.frustumCulled = false; m.matrixAutoUpdate = false; m.updateMatrix();
     scene.add(m);
-    chunks.push({ m, box: new THREE.Box3(new THREE.Vector3(cx - St.CH / 2 - .5, 0, cz - St.CH / 2 - .5), new THREE.Vector3(cx + St.CH / 2 + .5, 1.2, cz + St.CH / 2 + .5)) }); // [WORLD] tall grass reaches ~1 m
+    chunks.push({ m, box: new THREE.Box3(new THREE.Vector3(cx - St.CH / 2 - .5, 0, cz - St.CH / 2 - .5), new THREE.Vector3(cx + St.CH / 2 + .5, 1.6, cz + St.CH / 2 + .5)) }); // [WORLD] very tall grass reaches ~1.2 m plus lean
   }
 }
 
@@ -96,11 +96,11 @@ void main(){
 ${MS.glslBladeA}/* MS-HOOK 4b */
   vec2 md = m.gb*2.0-1.0; float ml = length(md); md = ml > 0.05 ? md/ml : vec2(0.0, 1.0);
   float tall = mix(0.17, 0.34, r3*r3);
-  float lev = textureLod(uLevel, wp/${F.toFixed(1)}+0.5, 0.0).r*2.0; tall *= 1.0 + 0.95*lev; // [WORLD] grass levels: up to 2.9x taller
+  float lev = textureLod(uLevel, wp/${F.toFixed(1)}+0.5, 0.0).r*2.0; tall *= 1.0 + 1.9*lev; // [WORLD] grass levels: tall ~2.9x (about 0.7 m), very tall ~4.8x (about 1.2 m)
   float H = mix(tall, 0.045+0.03*r4, cutA);
   float yaw = r4*6.2832; vec2 sd = vec2(cos(yaw), sin(yaw));
   float t = position.y;
-  float w = uWidth*(0.65+0.7*r1)*(1.0-0.88*t)*mix(1.0, 1.3, cutA);
+  float w = uWidth*(0.65+0.7*r1)*(1.0-0.88*t)*mix(1.0, 1.3, cutA); w *= 1.0 + 0.35*lev*(1.0-cutA); // [WORLD] tall blades are a bit broader
 #ifdef LITE
   vec2 wind = vec2(0.0); // [AUTOTUNE] lite variant: no wind
 #else
@@ -110,7 +110,7 @@ ${MS.glslBladeA}/* MS-HOOK 4b */
 ${MS.glslBladeB}/* MS-HOOK 4c */
   vec3 p; p.xz = wp + sd*position.x*w + lean*H*t*t; p.y = H*t*(1.0-0.2*dot(lean, lean));
   vec3 tipU = mix(vec3(0.33,0.55,0.14), vec3(0.50,0.69,0.21), r1);
-  tipU = mix(tipU, vec3(0.47,0.56,0.18), lev*0.3); // [WORLD] tall grass reads a little more like meadow
+  tipU = mix(tipU, vec3(0.10,0.27,0.06), min(1.0, lev*0.55)); // [WORLD] tall grass is a deep, dark green
   vec3 tipC = mix(vec3(0.52,0.74,0.27), vec3(0.64,0.82,0.34), r1);
   vec3 tip = mix(tipU, tipC, cutA);
   vec2 toV = normalize(wp - uCam.xz + 1e-4);
@@ -119,7 +119,7 @@ ${MS.glslBladeB}/* MS-HOOK 4c */
   tip = mix(tip, vec3(0.66,0.64,0.32), step(0.975, r3)*0.6*(1.0-cutA));
 #endif
 ${MS.glslBladeC}/* MS-HOOK 4d */
-  vCol = mix(vec3(0.06,0.14,0.035), tip, smoothstep(0.0, 1.0, t)*0.85 + 0.15*cutA);
+  vCol = mix(vec3(0.06,0.14,0.035)*(1.0-0.35*min(1.0, lev*(1.0-cutA))), tip, smoothstep(0.0, 1.0, t)*0.85 + 0.15*cutA);
   vFogF = smoothstep(uFogR.x, uFogR.y, distance(p, uCam));
   gl_Position = projectionMatrix*viewMatrix*vec4(p, 1.0);
 }`;

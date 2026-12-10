@@ -10,7 +10,6 @@ import { F, HALF } from '../core/config.js';
 import { scene } from '../core/renderer.js';
 import { G, CELL, CG, CPC, cut, coarseUncut } from '../sim/coverage.js';
 import { fairStream, rng } from '../math/discrepancy.js';
-import { MAXC } from '../features/upgrade.js';
 
 const LG = 64, MAXT = 48, NTREE = 34, NPATCH = 22;
 const START = { x: 0, z: -72 };                       // the player's spawn stays clear
@@ -91,8 +90,8 @@ function drag(m) {
   const fx = m.x + Math.sin(m.h) * .6 * (m.sz || 1), fz = m.z + Math.cos(m.h) * .6 * (m.sz || 1);
   const i = Math.max(0, Math.min(G - 1, Math.floor((fx + HALF) / CELL))), j = Math.max(0, Math.min(G - 1, Math.floor((fz + HALF) / CELL)));
   if (cut[j * G + i]) return 1;
-  const L = levelAt(fx, fz), d = Math.max(0, 4 * L - Math.min(MAXC, m.coins || 0));
-  return 1 / (1 + .75 * d);                           // level 1 with no coins: 0.25x, level 2 with no coins: 0.14x
+  const d = Math.max(0, levelAt(fx, fz) - (m.lv || 0)); // grass levels above the mower's level
+  return 1 / (1 + 2.5 * d + .5 * d * d);              // one level too tall: 0.25x, two: 0.125x
 }
 
 // trunks are solid: push local mowers out

@@ -86,8 +86,9 @@
    <tr><td>Per square</td><td id="fsRF">–</td><td id="fsRN">–</td></tr>
   </table>
  </div>
- <div class="fsS"><span>Coins <b id="fsCoin">0</b></span><span>Bots <b id="fsBot">0</b></span><span id="fsBoost">No turbo</span><span>Mower <b id="upSz">1×</b></span></div>
- <div class="upTip" id="upTip">4 more coins for tall grass</div><!-- [UPGRADE] -->
+ <div class="fsS"><span>Coins <b id="fsCoin">0</b></span><span>Bots <b id="fsBot">0</b></span><span id="fsBoost">256 left</span></div>
+ <div class="fsS up"><span>Mower <b id="upSz">Lv 0</b></span><span>Next level <b id="upCoin">0/10</b></span><span>Speed <b id="upSpd">+0%</b></span></div>
+ <div class="upTip" id="upTip">Level 1 clears tall grass at full speed</div><!-- [UPGRADE] -->
 </div>
 <!-- ===== FAIR-SPAWN MODULE: UI END ===== -->
 <!-- [AUTOTUNE] panel markup: begin -->
@@ -118,6 +119,7 @@
 <div id="evoBanner" class="panel"><b>Auto-tuning</b> · camera is on autopilot</div>
 <!-- [AUTOTUNE] panel markup: end -->
 <div id="joy"><i></i></div>
+<div id="flash" class="panel" aria-live="polite"></div><!-- [UPGRADE] level-up and crush messages -->
 <div id="toast" class="panel" role="dialog" aria-live="polite"><b id="toastT">Lawn finished!</b><div id="toastS"></div><button id="toastX">Close</button></div>
 <div id="loader" hidden><!-- [LOADER] covers the first-visit auto-tune run -->
  <div class="ldCard">
@@ -139,8 +141,8 @@
    <li class="kb">Drag to look around, scroll to zoom, <kbd>V</kbd> for the overview</li>
    <li class="tch">Drive with the joystick, drag the lawn to look around</li>
    <li>Use the Bots slider or Fill to 100 to add robot rivals</li>
-   <li>Gold coins grow your mower: a wider cut, and the power to plough through tall grass. Blue gems give turbo<span class="kb">. <kbd>F</kbd> swaps fair and naive spawning</span></li>
-   <li>Tall grass counts for more but slows small mowers to a crawl. Trees block the way</li>
+   <li>Every 10 gold coins levels your mower up: it gets bigger, cuts wider and can flatten smaller mowers. Blue gems add a little speed for the rest of the run<span class="kb">. <kbd>F</kbd> swaps fair and naive spawning</span></li>
+   <li>Tall grass is dark, counts for more and slows low-level mowers to a crawl. Get flattened and you restart as a beginner. Trees block the way</li>
    <li class="kb">Packed layout, A/B test, Net graph (<kbd>G</kbd>) and Sim show the engine math at work</li>
   </ul>
   <p id="startTune" class="tune" hidden></p>
