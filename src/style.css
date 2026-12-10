@@ -1,0 +1,127 @@
+/* VOICE: sunny, playful, a Saturday-morning lawn; HUD is crisp and readable
+   IDEA: a garden-show scoreboard bolted onto a ride-on mower
+   PICTURE: the live 3D lawn fills the screen; stripes appear as you mow
+   COLOUR and TYPE: deep hedge green panels, mower yellow accent, white Rubik
+   LAYOUT: stats top right, title top left, control rail bottom, joystick on touch */
+:root{color-scheme:dark;--panel:rgba(16,34,14,.74);--ink:#f4f8ee;--dim:#b9cdb0;--acc:#ffd23f;--line:rgba(255,255,255,.14)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#24401a;color:var(--ink);font:15px/1.4 Rubik,system-ui,sans-serif}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.panel{background:var(--panel);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:14px}
+#brand{position:fixed;left:14px;top:14px;padding:10px 14px;display:flex;gap:10px;align-items:center}
+#brand b{font-weight:800;font-size:18px;letter-spacing:.2px}
+#net{font-size:13px;padding:3px 9px;border-radius:99px;background:rgba(255,255,255,.1);color:var(--dim);white-space:nowrap}
+#net.on{background:#2f7d32;color:#fff}
+#rcol{position:fixed;right:14px;top:14px;display:flex;flex-direction:column;align-items:stretch;width:360px;gap:10px;max-height:calc(100% - 150px);overflow-y:auto;z-index:2}
+#stats{padding:12px 14px;display:grid;grid-template-columns:auto auto;gap:4px 18px;min-width:230px}
+#stats span{color:var(--dim);font-size:13px}
+#stats b{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+#stats b#sEq{white-space:normal} /* [MERGE] long packing readout wraps */
+#stats .meter{grid-column:1/-1;height:8px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:4px}
+#stats .sep{grid-column:1/-1;height:1px;background:var(--line);margin:4px 0 2px}
+#stats .meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#8bd450,var(--acc));transition:width .3s}
+#rail{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);padding:10px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;width:max-content;max-width:calc(100% - 20px)}
+button,select{font:500 14px Rubik,system-ui,sans-serif;color:var(--ink);background:rgba(255,255,255,.1);border:1px solid var(--line);border-radius:10px;min-height:40px;padding:0 13px;cursor:pointer}
+button:hover,select:hover{background:rgba(255,255,255,.18)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--acc);color:#1d2a10;border-color:transparent;font-weight:700}
+select option{color:#111}
+.bots{display:flex;align-items:center;gap:10px;padding:0 6px}
+.bots span{white-space:nowrap;font-size:14px}
+.bots b{display:inline-block;min-width:2ch;text-align:right;color:var(--acc);font-variant-numeric:tabular-nums}
+input[type=range]{width:150px;accent-color:var(--acc);height:28px}
+.chk{display:flex;align-items:center;gap:6px;font-size:14px;white-space:nowrap;cursor:pointer}
+.chk input{width:18px;height:18px;accent-color:var(--acc)}
+#start{position:fixed;inset:0;display:flex;overflow-y:auto;background:radial-gradient(ellipse at center,rgba(10,22,8,.35),rgba(10,22,8,.78));padding:16px;z-index:5}
+#start .card{max-width:520px;margin:auto;padding:26px 26px 22px}
+#start h1{margin:0 0 6px;font-size:clamp(32px,6vw,46px);line-height:1.05;font-weight:800;text-wrap:balance}
+#start h1 em{font-style:normal;color:var(--acc)}
+#start p{margin:6px 0 12px;color:var(--dim);font-size:16px}
+#start ul{margin:0 0 18px;padding-left:18px;font-size:15px}
+#start li{margin:3px 0}
+#start button{min-height:48px;font-size:17px;padding:0 22px}
+#start small{display:block;margin-top:12px;color:var(--dim);font-size:13px}
+kbd{font:600 12px Rubik,sans-serif;background:rgba(255,255,255,.14);border-radius:5px;padding:1px 6px}
+#toast{position:fixed;left:50%;top:18%;transform:translateX(-50%);padding:16px 20px;text-align:center;display:none;z-index:4}
+#toast b{display:block;font-size:24px;font-weight:800;color:var(--acc)}
+#joy{position:fixed;left:18px;bottom:110px;width:130px;height:130px;border-radius:50%;background:rgba(0,0,0,.25);border:2px solid var(--line);display:none;touch-action:none;z-index:3}
+#joy i{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(255,210,63,.85)}
+/* [NETCODE v2] debug panel */
+#dbg{padding:10px 12px;font-size:12.5px;display:none;z-index:2} /* [MERGE] right column, under stats, so it clears the fair-spawn panel */
+#dbg.on{display:block}
+#dbg h3{margin:0 0 6px;font-size:13px;font-weight:700;color:var(--acc);letter-spacing:.2px}
+#dbg dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:2px 10px}
+#dbg dt{color:var(--dim);white-space:nowrap}
+#dbg dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;font-weight:600;overflow-wrap:anywhere}
+#dbg .lg{display:flex;flex-wrap:wrap;gap:3px 10px;margin:7px 0 6px;color:var(--dim);font-size:11.5px}
+#dbg .lg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+#dbg .row{display:flex;gap:6px;align-items:center}
+#dbg button{min-height:30px;font-size:12.5px;padding:0 9px}
+#dbg small{color:var(--dim);font-size:11.5px}
+#fatal{position:fixed;inset:0;display:none;place-items:center;padding:24px;text-align:center;background:#24401a;z-index:9}
+/* ===== FAIR-SPAWN MODULE (v2 idea #1): styles BEGIN ===== */
+#fs{position:fixed;left:14px;top:68px;width:244px;padding:10px 12px;z-index:2}
+#fs .fsH{display:flex;align-items:center;gap:6px}
+#fs .fsH b{font-weight:700;font-size:14px;flex:1 0 auto;white-space:nowrap}
+#fs button{min-height:30px;padding:0 9px;font-size:13px}
+#fs .fsSeg{display:flex}
+#fs .fsSeg button{border-radius:0}
+#fs .fsSeg button:first-child{border-radius:8px 0 0 8px}
+#fs .fsSeg button:last-child{border-radius:0 8px 8px 0;border-left:0}
+#fs .fsSeg button[aria-pressed=true]{background:var(--acc);color:#1d2a10;border-color:transparent;font-weight:700}
+#fsMin{width:30px;padding:0}
+#fsMap{display:block;width:100%;aspect-ratio:1;border-radius:8px;margin-top:8px;background:#17301a}
+#fs .fsL{font-size:12px;color:var(--dim);margin:5px 0 6px;line-height:1.3}
+#fs .fsL i{font-style:normal;font-weight:700}
+#fs table{width:100%;border-collapse:collapse;font-size:12px}
+#fs th{font-weight:500;color:var(--dim);text-align:right;padding:1px 0}
+#fs th:first-child{text-align:left}
+#fs td{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;padding:1px 0 1px 10px;color:var(--dim);white-space:nowrap}
+#fs td:first-child{text-align:left;font-weight:400}
+#fs td.on{color:var(--acc)}
+#fs .fsS{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:13px;margin-top:8px;color:var(--dim)}
+#fs .fsS b{color:var(--ink);font-variant-numeric:tabular-nums}
+#fsBoost.on{color:#4cc9f0;font-weight:700}
+#fs.min #fsBody{display:none}
+@media(max-width:700px){#fs{left:8px;top:190px;width:216px;padding:8px 9px}#fs.min{width:auto}#fs.min .fsH b{display:none}}
+/* ===== FAIR-SPAWN MODULE: styles END ===== */
+/* [AUTOTUNE] panel styles: begin */
+#evo{position:fixed;left:14px;top:72px;width:318px;max-height:calc(100% - 190px);overflow-y:auto;padding:12px 14px;z-index:4;font-size:13px}
+#evo[hidden]{display:none}
+#evo .evoH{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+#evo .evoH b{font-size:16px;font-weight:800}
+#evo .evoH button{min-height:30px;padding:0 10px}
+#evo p{margin:4px 0 8px;color:var(--dim);line-height:1.35}
+#evo .evoRow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
+#evo .evoRow label{display:flex;gap:6px;align-items:center;white-space:nowrap}
+#evo .evoRow select,#evo .evoRow button{min-height:36px}
+#evo .evoK{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:8px 0}
+#evo .evoK div{background:rgba(255,255,255,.07);border-radius:9px;padding:6px 8px}
+#evo .evoK span{display:block;color:var(--dim);font-size:11px}
+#evo .evoK b{font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#evoChart{display:block;width:100%;height:96px;background:rgba(0,0,0,.22);border-radius:9px}
+#evo h3{margin:10px 0 4px;font-size:12px;font-weight:700;color:var(--dim);text-transform:uppercase;letter-spacing:.6px}
+#evoGenome{display:grid;grid-template-columns:auto 1fr auto;gap:4px 8px;align-items:center}
+#evoGenome span{color:var(--dim);white-space:nowrap}
+#evoGenome b{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+#evoGenome i{position:relative;display:block;height:6px;border-radius:6px;background:rgba(255,255,255,.12)}
+#evoGenome i u{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:var(--acc)}
+#evoGenome i s{position:absolute;top:-3px;width:2px;height:12px;background:#fff;border-radius:2px;opacity:.9}
+#evoBanner{position:fixed;left:50%;top:14px;transform:translateX(-50%);padding:8px 14px;z-index:4;font-size:14px;white-space:nowrap;display:none}
+#evoBanner b{color:var(--acc)}
+@media(max-width:700px){#evo{left:8px;right:8px;width:auto;top:auto;bottom:8px;max-height:62%;z-index:6}#evoBanner{top:auto;bottom:calc(62% + 16px);font-size:12px}}
+/* [AUTOTUNE] panel styles: end */
+@media(max-width:700px){
+ #rcol{top:62px;right:8px;width:auto;align-items:flex-end;gap:6px;max-height:calc(100% - 300px)}
+ #stats:not(.open)>:nth-child(n+11){display:none} /* [MERGE] phone: show FPS to Mowed only; tap the panel for the rest */
+ #stats:not(.open)>.meter{display:block}
+ #stats{cursor:pointer}
+ #stats{min-width:0;grid-template-columns:auto auto;padding:8px 10px;gap:2px 10px}
+ #stats span,#stats b{font-size:12px}
+ #brand{left:8px;top:8px;padding:8px 10px}#brand b{font-size:15px}
+ #rail{bottom:8px;gap:6px;padding:8px}
+ #dbg{width:232px;font-size:11.5px;padding:8px 9px}
+ button,select{min-height:38px;padding:0 9px;font-size:13px}
+ input[type=range]{width:110px}
+}
+@media(prefers-reduced-motion:reduce){#stats .meter i{transition:none}}

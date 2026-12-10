@@ -1,0 +1,20 @@
+{
+  "name": "ten-million-blades",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A 10-million-blade WebGL2 lawn-mowing game whose engine is built on recent math: multiscale simulation, hex packing, discrepancy-balanced spawning, distance-graph netcode and evolutionary auto-tuning.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "build:single": "vite build --mode single",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "three": "0.170.0"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0",
+    "vite-plugin-singlefile": "^2.0.0"
+  }
+}

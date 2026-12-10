@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ten Million Blades v2</title>
+<meta name="claude:search" content="A 3D browser lawn mowing game with a ten million blade grass field drawn on the GPU. Drive a ride-on mower, spawn up to 99 robot mower bots, and watch striped mowing patterns appear as the lawn gets cut. Friends mow the same lawn together online with distance-scaled netcode. Coins and turbo pickups are spread fairly with discrepancy balancing, blades sit on a hexagonal packing lattice, and an in-browser evolutionary tuner finds the best render settings for your GPU. Similar to a relaxing mowing simulator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="brand" class="panel"><b>Ten Million Blades</b><span style="font-size:12px;color:var(--dim);white-space:nowrap">v2</span><span id="net">Solo</span></div>
+<!-- [NETCODE v2] debug panel -->
+<div id="rcol"><!-- [MERGE] right column: stats, then the netcode panel -->
+<div id="stats" class="panel">
+ <span>FPS</span><b id="sFps">–</b>
+ <span>Blades in lawn</span><b id="sBl">–</b>
+ <span>Drawn this frame</span><b id="sDr">–</b>
+ <span>Mowers</span><b id="sMw">1</b>
+ <span>Mowed</span><b id="sPc">0.0%</b>
+ <div class="meter"><i id="bar"></i></div>
+ <!-- PACKING v2: layout metrics -->
+ <div class="sep"></div>
+ <span>Layout</span><b id="sLay">–</b>
+ <span>Same look needs</span><b id="sEq">–</b>
+ <span>FPS grid / hex</span><b id="sAB">– / –</b>
+</div>
+<div id="dbg" class="panel" aria-live="off">
+ <h3>Distance-graph netcode</h3>
+ <dl>
+  <dt>Pair checks / frame</dt><dd id="dPair">–</dd>
+  <dt>Naive all-pairs</dt><dd id="dNaive">–</dd>
+  <dt>Graph edges</dt><dd id="dEdge">–</dd>
+  <dt>Net out</dt><dd id="dOut">–</dd>
+  <dt>Net in</dt><dd id="dIn">–</dd>
+  <dt>Broadcast-all would be</dt><dd id="dV1">–</dd>
+  <dt>Remote sync tiers</dt><dd id="dTier">–</dd>
+  <dt>Sectors</dt><dd id="dSec">–</dd>
+ </dl>
+ <div class="lg"><span><i style="background:#ff8c1a"></i>contact pair</span><span><i style="background:#33e6cc"></i>in range</span><span><i style="background:#ff4de6"></i>10 Hz sync</span><span><i style="background:#9980ff"></i>5 Hz sync</span><span><i style="background:#4d99ff"></i>listening</span><span><i style="background:#ffd933"></i>publishing</span></div>
+ <div class="row"><button id="simAdd">Add test player</button><button id="simClr">Clear</button><small id="simN"></small></div>
+</div>
+</div>
+<div id="rail" class="panel">
+ <label class="bots"><span>Bots <b id="bn">0</b></span><input type="range" id="bots" min="0" max="99" value="0" aria-label="Number of bot mowers"></label>
+ <button id="fill">Fill to 100</button>
+ <button id="regrow">Regrow lawn</button>
+ <button id="view">Overview</button>
+ <select id="q" aria-label="Grass quality">
+  <option value="auto">Auto quality</option>
+  <option value="0">10M blades</option>
+  <option value="1">5M blades</option>
+  <option value="2">2.5M blades</option>
+  <option value="3">1M blades</option>
+  <option value="4">500K blades</option>
+ </select>
+ <label class="chk" title="Draw every blade at full detail, no level of detail"><input type="checkbox" id="ultra">No LOD</label>
+ <!-- PACKING v2: layout toggle and A/B test -->
+ <label class="chk" title="Place blades on a jittered hexagonal lattice, so fewer blades give the same ground coverage"><input type="checkbox" id="pack" checked>Packed layout</label>
+ <button id="ab" title="Run each layout for a few seconds and compare frame rates">A/B test</button>
+ <button id="dbgBtn" title="Show the pair graph and network readout (G)">Net graph</button>
+ <button id="snd">Sound off</button>
+ <button id="evoBtn" title="Evolve the grass settings for your graphics card">Auto-tune</button><!-- [AUTOTUNE] -->
+</div>
+<!-- ===== FAIR-SPAWN MODULE (v2 idea #1): UI BEGIN ===== -->
+<div id="fs" class="panel">
+ <div class="fsH"><b>Fair spawn</b>
+  <div class="fsSeg" role="group" aria-label="Pickup spawn method"><button id="fsFair" aria-pressed="true">Fair</button><button id="fsNaive" aria-pressed="false">Naive</button></div>
+  <button id="fsMin" aria-expanded="true" aria-label="Show or hide the balance map">–</button>
+ </div>
+ <div id="fsBody">
+  <canvas id="fsMap" width="376" height="376" role="img" aria-label="Map of pickups across the lawn"></canvas>
+  <div class="fsL">Each square should hold 4 pickups. <i style="color:#ff7a85">Red</i> is starved, <i style="color:#c5a3ff">violet</i> is flooded.</div>
+  <table>
+   <tr><th>Worst region error</th><th>Fair</th><th>Naive</th></tr>
+   <tr><td>Pickup count</td><td id="fsGF">–</td><td id="fsGN">–</td></tr>
+   <tr><td>Coin/turbo mix</td><td id="fsMF">–</td><td id="fsMN">–</td></tr>
+   <tr><td>Per square</td><td id="fsRF">–</td><td id="fsRN">–</td></tr>
+  </table>
+ </div>
+ <div class="fsS"><span>Coins <b id="fsCoin">0</b></span><span>Bots <b id="fsBot">0</b></span><span id="fsBoost">No turbo</span></div>
+</div>
+<!-- ===== FAIR-SPAWN MODULE: UI END ===== -->
+<!-- [AUTOTUNE] panel markup: begin -->
+<div id="evo" class="panel" hidden>
+ <div class="evoH"><b>Auto-tune lab</b><button id="evoX" aria-label="Close auto-tune lab">Close</button></div>
+ <p id="evoMsg">Breeds grass settings on your own graphics card. Each candidate is timed on three fixed camera shots, the fittest survive and mutate, and the winner becomes your profile.</p>
+ <div class="evoRow">
+  <label>Target <select id="evoTarget" aria-label="Target frames per second"><option>30</option><option>45</option><option selected>60</option><option>90</option><option>120</option></select> FPS</label>
+  <button id="evoGo" class="pri">Start evolving</button>
+ </div>
+ <div class="evoK">
+  <div><span>Generation</span><b id="evoGen">–</b></div>
+  <div><span>Candidate</span><b id="evoCand">–</b></div>
+  <div><span>Best fitness</span><b id="evoBest">–</b></div>
+  <div><span>Testing: FPS</span><b id="evoFps">–</b></div>
+  <div><span>Testing: quality</span><b id="evoQ">–</b></div>
+  <div><span>Testing: fitness</span><b id="evoFit">–</b></div>
+ </div>
+ <canvas id="evoChart" role="img" aria-label="Fitness of every candidate by generation, with the best so far as a line"></canvas>
+ <h3>Best genome <span id="evoBestNote" style="text-transform:none;letter-spacing:0;font-weight:400"></span></h3>
+ <div id="evoGenome"></div>
+ <div class="evoRow">
+  <button id="evoAB" disabled>Use defaults</button>
+  <button id="evoForget" disabled>Forget saved profile</button>
+ </div>
+ <p style="margin-bottom:0">Fitness is visual quality (0 to 100, from a model of the settings) scaled down when the measured frame rate misses your target. The yellow bar is the best genome and the white tick is the candidate being tested.</p>
+</div>
+<div id="evoBanner" class="panel"><b>Auto-tuning</b> · camera is on autopilot</div>
+<!-- [AUTOTUNE] panel markup: end -->
+<div id="joy"><i></i></div>
+<div id="toast" class="panel"><b id="toastT">Lawn finished!</b><span id="toastS"></span></div>
+<div id="start">
+ <div class="card panel">
+  <h1>Ten Million <em>Blades</em></h1>
+  <p>Every blade of this lawn is drawn on your GPU and cut by a mask the mowers paint as they drive. Mow it alone, with up to 99 robot mowers, or with whoever has this page open right now.</p>
+  <ul>
+   <li><kbd>W A S D</kbd> or arrows to drive, <kbd>Shift</kbd> for turbo</li>
+   <li>Drag to look around, scroll to zoom, <kbd>V</kbd> for the overview</li>
+   <li>Use the Bots slider or Fill to 100 to add robot mowers</li>
+   <li>Mow over gold coins to score and blue gems for turbo. <kbd>F</kbd> swaps fair and naive spawning</li>
+   <li>Packed layout puts blades on a hex lattice, so fewer blades cover the same ground. A/B test compares the two.</li>
+   <li><kbd>G</kbd> shows the netcode graph: who collides, who syncs, and how often</li>
+   <li>Press Auto-tune to evolve the grass settings for your graphics card</li>
+  </ul>
+  <button id="go" class="pri" disabled>Loading 3D engine…</button>
+  <small id="startNet">Online play connects automatically when it's available.</small>
+ </div>
+</div>
+<div id="fatal"><div><h2>This game needs WebGL 2</h2><p>Your browser or device didn't give the page a WebGL 2 context. Try a recent Chrome, Edge, Firefox or Safari with hardware acceleration on.</p></div></div>
+<script>setTimeout(function(){if(!window.__mowOk){var b=document.getElementById('go');if(b){b.textContent='3D engine failed to load. Reload to retry.';}}},20000);</script>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

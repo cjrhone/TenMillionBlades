@@ -1,0 +1,36 @@
+// src/game/camera.js (generated split of the merged build; edit freely)
+import * as THREE from 'three';
+import { $ } from '../core/config.js';
+import { camera, canvas } from '../core/renderer.js';
+import { clamp, player } from '../mowers/agents.js';
+import { sky } from '../world/scenery.js';
+
+export let overview, camYaw, camDist, ovA, drag, camT;
+
+export function toggleView() { overview = !overview; $('view').textContent = overview ? 'Chase cam' : 'Overview'; }
+
+export function updateCamera(dt) {
+  if (overview) {
+    ovA += dt * .04; camT.set(Math.sin(ovA) * 120, 110, Math.cos(ovA) * 120);
+    camera.position.lerp(camT, 1 - Math.exp(-dt * 2)); camera.lookAt(0, 0, 0);
+  } else {
+    if (!drag) camYaw *= Math.exp(-dt * .6);
+    const a = player.h + camYaw, h = 2.2 + camDist * .3;
+    camT.set(player.x - Math.sin(a) * camDist, h, player.z - Math.cos(a) * camDist);
+    camera.position.lerp(camT, 1 - Math.exp(-dt * 5)); camera.position.y = Math.max(1, camera.position.y);
+    camera.lookAt(player.x + Math.sin(player.h) * 2, .9, player.z + Math.cos(player.h) * 2);
+  }
+  camera.updateMatrixWorld(); sky.position.copy(camera.position);
+}
+
+// top-level setup
+export function init() {
+// ---------- camera ----------
+overview = false; camYaw = 0; camDist = 8; ovA = 0; drag = null;
+canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, id: e.pointerId }; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointermove', e => { if (!drag || drag.id !== e.pointerId) return; camYaw -= (e.clientX - drag.x) * .006; if (overview) ovA -= (e.clientX - drag.x) * .004; drag.x = e.clientX; drag.y = e.clientY; });
+canvas.addEventListener('pointerup', () => drag = null);
+ canvas.addEventListener('pointercancel', () => drag = null);
+canvas.addEventListener('wheel', e => { camDist = clamp(camDist * (1 + Math.sign(e.deltaY) * .1), 4, 40); e.preventDefault(); }, { passive: false });
+camT = new THREE.Vector3();
+}

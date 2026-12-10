@@ -1,0 +1,83 @@
+// src/game/loop.js (generated split of the merged build; edit freely)
+import { St } from '../state.js';
+import { $, TIERS } from '../core/config.js';
+import { camera, renderer, scene } from '../core/renderer.js';
+import { AT } from '../features/autotune.js';
+import { FairSpawn } from '../features/fairSpawn.js';
+import { updateAudio } from '../fx/audio.js';
+import { updateParticles } from '../fx/particles.js';
+import { overview, updateCamera } from './camera.js';
+import { applyTier, common } from '../grass/grass.js';
+import { ab, abTick, fpsBy, showAB } from '../grass/packingUi.js';
+import { bots, player, updateBot, updatePlayer } from '../mowers/agents.js';
+import { cutAndStamp, drawMowers, drawn, updateChunks } from '../mowers/mowing.js';
+import { dbgReadout, drawDbg, pairTick, separate } from '../net/pairGraph.js';
+import { netTick, remotes, simTick, stepRemote } from '../net/transport.js';
+import { G, resetLawn, roundStart } from '../sim/coverage.js';
+import { MS } from '../sim/multiscale.js';
+
+export let last, time, fpsN, fpsT, fps, qT, qN, qF;
+
+export function frame(now) {
+  requestAnimationFrame(frame);
+  const rdt = Math.max(0, (now - last) / 1000), dt = Math.min(.05, rdt); last = now; time += dt;
+  MS.frameBegin(); /* MS-HOOK 8 */
+  updatePlayer(dt);
+  if (!MS.bots(dt)) /* MS-HOOK 9 */ for (const b of bots) updateBot(b, dt);
+  // [NETCODE v2] test players, then remote mowers glide to their latest target at the speed their update rate implies
+  simTick(dt, now);
+  for (const r of remotes.values()) { stepRemote(r.me, dt); for (const b of r.bots) stepRemote(b, dt); }
+  St.mowers = [player, ...bots];
+  for (const r of remotes.values()) { St.mowers.push(r.me); for (const b of r.bots) St.mowers.push(b); }
+  FairSpawn.update(dt); // FAIR-SPAWN hook 2/2: turbo, pickup collection, readout
+  pairTick(now); // [NETCODE v2] spatial hash pair graph (10 Hz) feeding avoidance and crowd logic
+  separate();    // [NETCODE v2] collision only walks the near-pair list
+  cutAndStamp();
+  MS.step(dt); /* MS-HOOK 10 */
+  drawMowers();
+  updateParticles(dt);
+  if (AT.busy) AT.camera(); else updateCamera(dt); // [AUTOTUNE] fixed benchmark shots while tuning
+  drawDbg(now); // [NETCODE v2]
+  common.uTime.value = time; common.uCam.value.copy(camera.position);
+  { const fr = common.uFogR.value, tn = overview ? 200 : 70, tf = overview ? 600 : 320, kk = 1 - Math.exp(-dt * 2); fr.x += (tn - fr.x) * kk; fr.y += (tf - fr.y) * kk; scene.fog.near = fr.x; scene.fog.far = fr.y; }
+  updateChunks();
+  const atT0 = AT.busy ? performance.now() : 0; // [AUTOTUNE]
+  renderer.render(scene, camera);
+  if (AT.busy) AT.afterRender(atT0); else AT.watch(rdt); // [AUTOTUNE] time the frame, advance the evolution
+  MS.frameEnd(); /* MS-HOOK 11 */
+  updateAudio();
+  netTick(now);
+  // stats + auto quality
+  fpsN++; fpsT += rdt;
+  if (fpsT > .5) {
+    fps = fpsN / fpsT; fpsN = 0; fpsT = 0;
+    const pct = St.cutCount / (G * G) * 100;
+    $('sFps').textContent = Math.round(fps); $('sDr').textContent = drawn.toLocaleString();
+    if (!ab) { if (St.fpsHold > 0) St.fpsHold--; else { fpsBy[St.packed ? 1 : 0] = fps; showAB(); } } // PACKING v2
+    dbgReadout(now); // [NETCODE v2]
+    $('sMw').textContent = St.mowers.length; $('sPc').textContent = pct.toFixed(1) + '%'; $('bar').style.width = pct + '%'; MS.stats(); /* MS-HOOK 12 */
+    if (pct >= 99.5 && !St.finished) {
+      St.finished = true; const s = Math.round((performance.now() - roundStart) / 1000);
+      $('toastS').textContent = `${St.mowers.length} mower${St.mowers.length > 1 ? 's' : ''}, ${Math.floor(s / 60)}m ${s % 60}s. Press Regrow lawn to go again.`;
+      $('toast').style.display = 'block';
+    }
+  }
+  abTick(rdt); // PACKING v2
+  if (St.autoQ && !St.evoOn && !AT.busy && !ab && MS.mode !== 2 /* MS-HOOK 13 */ && time > 2.5) { // [AUTOTUNE] auto step-down pauses while a profile is active; [PACKING] and during A/B
+    qT += rdt; qN++;
+    if (qT > 2.5) { qF = qN / qT; qT = 0; qN = 0;
+      if (qF < 34 && St.tier < TIERS.length - 1) { St.tier++; applyTier(); if (St.tier >= 2 && St.pr > 1) { St.pr = 1; renderer.setPixelRatio(1); } } }
+  }
+}
+
+// top-level setup
+export function init() {
+// ====================== [AUTOTUNE] evolutionary GPU auto-tuner: end ======================
+
+// ---------- main loop ----------
+MS.init(); /* MS-HOOK 7 */
+resetLawn();
+last = performance.now(); time = 0; fpsN = 0; fpsT = 0; fps = 60; qT = 0; qN = 0; qF = 0;
+requestAnimationFrame(frame);
+window.__mow = { MS, player, bots, get cutCount() { return St.cutCount; } }; /* test handle */
+}
