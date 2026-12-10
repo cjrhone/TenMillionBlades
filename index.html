@@ -12,7 +12,11 @@
 <canvas id="c"></canvas>
 <div id="brand" class="panel"><b>Ten Million Blades</b><span style="font-size:12px;color:var(--dim);white-space:nowrap">v2</span><span id="net">Solo</span></div>
 <!-- [NETCODE v2] debug panel -->
-<div id="rcol"><!-- [MERGE] right column: stats, then the netcode panel -->
+<div id="rcol"><!-- [MERGE] right column: leaderboard, stats, then the netcode panel -->
+<div id="lb" class="panel" aria-live="off"><!-- [SCORE] live leaderboard -->
+ <div class="lbH"><b>Most grass wins</b><span id="lbMe">–</span></div>
+ <ol id="lbList"></ol>
+</div>
 <div id="stats" class="panel">
  <span>FPS</span><b id="sFps">–</b>
  <span>Blades in lawn</span><b id="sBl">–</b>
@@ -44,9 +48,11 @@
 </div>
 <div id="rail" class="panel">
  <label class="bots"><span>Bots <b id="bn">0</b></span><input type="range" id="bots" min="0" max="99" value="0" aria-label="Number of bot mowers"></label>
- <button id="fill">Fill to 100</button>
- <button id="regrow">Regrow lawn</button>
+ <button id="fill" aria-label="Fill to 100 mowers">Fill<span class="xl"> to 100</span></button>
  <button id="view">Overview</button>
+ <button id="moreBtn" aria-expanded="false" aria-controls="railMore">More</button><!-- [MOBILE] phones fold the rest of the bar behind this -->
+ <div id="railMore">
+ <button id="regrow">Regrow lawn</button>
  <select id="q" aria-label="Grass quality">
   <option value="auto">Auto quality</option>
   <option value="0">10M blades</option>
@@ -62,6 +68,7 @@
  <button id="dbgBtn" title="Show the pair graph and network readout (G)">Net graph</button>
  <button id="snd">Sound off</button>
  <button id="evoBtn" title="Evolve the grass settings for your graphics card">Auto-tune</button><!-- [AUTOTUNE] -->
+ </div>
 </div>
 <!-- ===== FAIR-SPAWN MODULE (v2 idea #1): UI BEGIN ===== -->
 <div id="fs" class="panel">
@@ -110,20 +117,22 @@
 <div id="evoBanner" class="panel"><b>Auto-tuning</b> · camera is on autopilot</div>
 <!-- [AUTOTUNE] panel markup: end -->
 <div id="joy"><i></i></div>
-<div id="toast" class="panel"><b id="toastT">Lawn finished!</b><span id="toastS"></span></div>
+<div id="toast" class="panel" role="dialog" aria-live="polite"><b id="toastT">Lawn finished!</b><div id="toastS"></div><button id="toastX">Close</button></div>
 <div id="start">
  <div class="card panel">
   <h1>Ten Million <em>Blades</em></h1>
   <p>Every blade of this lawn is drawn on your GPU and cut by a mask the mowers paint as they drive. Mow it alone, with up to 99 robot mowers, or with whoever has this page open right now.</p>
+  <p class="goal"><b>Goal:</b> mow more of the lawn than anyone else. When every blade is cut, whoever mowed the most grass wins, robots included.</p>
   <ul>
-   <li><kbd>W A S D</kbd> or arrows to drive, <kbd>Shift</kbd> for turbo</li>
-   <li>Drag to look around, scroll to zoom, <kbd>V</kbd> for the overview</li>
-   <li>Use the Bots slider or Fill to 100 to add robot mowers</li>
-   <li>Mow over gold coins to score and blue gems for turbo. <kbd>F</kbd> swaps fair and naive spawning</li>
-   <li>Packed layout puts blades on a hex lattice, so fewer blades cover the same ground. A/B test compares the two.</li>
-   <li><kbd>G</kbd> shows the netcode graph: who collides, who syncs, and how often</li>
-   <li>Press Auto-tune to evolve the grass settings for your graphics card</li>
+   <li class="kb"><kbd>W A S D</kbd> or arrows to drive, <kbd>Shift</kbd> for turbo</li>
+   <li class="kb">Drag to look around, scroll to zoom, <kbd>V</kbd> for the overview</li>
+   <li class="tch">Drive with the joystick, drag the lawn to look around</li>
+   <li>Use the Bots slider or Fill to 100 to add robot rivals</li>
+   <li>Gold coins score, blue gems give turbo<span class="kb">. <kbd>F</kbd> swaps fair and naive spawning</span></li>
+   <li>Your grass settings evolve automatically the first time you play: an evolutionary search times candidates on your own GPU for about a minute, then saves the winner</li>
+   <li class="kb">Packed layout, A/B test, Net graph (<kbd>G</kbd>) and Sim show the engine math at work</li>
   </ul>
+  <p id="startTune" class="tune" hidden></p>
   <button id="go" class="pri" disabled>Loading 3D engine…</button>
   <small id="startNet">Online play connects automatically when it's available.</small>
  </div>

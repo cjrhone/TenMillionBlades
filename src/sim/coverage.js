@@ -5,6 +5,7 @@ import { FairSpawn } from '../features/fairSpawn.js';
 import { bots } from '../mowers/agents.js';
 import { fsScene, resetMat, rtPass } from './cutMask.js';
 import { MS } from './multiscale.js';
+import { Score } from '../features/score.js';
 
 export let G, CELL, CG, CPC, cut, coarseUncut, claims, roundStart;
 
@@ -27,6 +28,7 @@ export function resetLawn() {
   clearGrid(); rtPass(fsScene, resetMat); St.finished = false; roundStart = performance.now(); $('toast').style.display = 'none'; MS.reset(); /* MS-HOOK 2 */
   for (const b of bots) { b.tgt = -1; if (b.co >= 0) claims[b.co]--; b.co = -1; }
   FairSpawn.reset(); // FAIR-SPAWN hook 1/2: new pickup layout for the new lawn
+  Score.reset(); // [SCORE] new lawn, new contest
 }
 
 // top-level setup

@@ -4,6 +4,10 @@ A browser lawn-mowing game with a ten-million-blade lawn drawn on the GPU. You d
 
 > **Status: tested only on a software renderer.** Every feature was built and checked in headless Chrome running SwiftShader (a CPU renderer that manages about 1 to 3 FPS). Nothing has run on a real GPU yet, and online play has only been tried against a local mock of the room service. The frame-rate gains below are estimates, not measurements on a real GPU.
 
+## How to win
+
+Every mower gets credit for each patch of lawn it cuts first. That includes you, your bots, other players and their bots. When the whole lawn is mowed (99.5% of the 0.5 m coverage cells), the mower that cut the most grass wins. A podium shows the top five, plus your place if you're not in it. The **Most grass wins** panel shows the leaders and your rank while you play. In online games, each player's client counts its own mowers and shares those totals in its lobby presence (`sc`). With Regrowth on, cut grass grows back and can be mowed again for more credit, so the lawn takes longer to finish.
+
 ## Run it
 
 ```bash
@@ -19,7 +23,7 @@ The game needs WebGL 2. Multiplayer uses the Claude artifact `room` capability. 
 
 | Input | Action |
 |---|---|
-| `W A S D` / arrows, `Shift` | Drive, turbo |
+| `W A S D` / arrows, `Shift` | Drive, turbo (joystick on touch screens) |
 | Drag, scroll, `V` | Look around, zoom, overview |
 | `F` | Fair or Naive pickup spawning |
 | `G` | Net graph overlay |
@@ -70,6 +74,7 @@ Each blade now has state: a bend vector, a regrowth clock and an agitation value
 - **Math/AI:** AlphaEvolve-style search, an evolutionary loop that mutates and recombines candidates, scores each one on a real measurement and keeps the fittest.
 - **Genome (10 genes):** blade count, blade segments, near and far LOD distances, mid and far density, chunk size, shader variant (full or lite), **blade layout (classic or hex packed)** and render scale.
 - **Measurement:** each candidate flies three fixed camera shots. A 1-pixel `readPixels` at the end of each timed frame blocks until the GPU finishes, so the number is real GPU headroom and is not capped by vsync.
+- **Runs by itself:** on the first visit (no saved profile in this browser), a 6-generation run starts about a second after the page loads, behind the start card, which shows its progress. You can start playing during the run, but the camera stays on autopilot until it ends. Later visits load the saved profile, and **Auto-tune → Evolve again** runs the full 10 generations.
 - **Fitness:** `100 × quality × min(1, fps / (target × 1.15))²`, plus a small bonus for headroom. Quality comes from a weighted model of the settings, not from comparing images. The best genome is applied and saved in `localStorage` (`tmb.autotune.v1`), and it loads on your next visit.
 
 ## How the merge fits together
@@ -111,6 +116,10 @@ src/features/            fair spawn, auto-tune
 ```
 
 Each module exports its functions plus an `init()` that holds its top-level setup. `main.js` calls the `init`s in the order of the original single file, because grass setup must run after the cut mask and multiscale textures exist, and so on. Some modules have `init2()` where their setup was split around another module.
+
+## Phones
+
+At widths up to 700 px, or heights up to 500 px (a phone held sideways), the bottom bar shows only Bots, Fill, Overview and **More**. More opens the other controls. The stats panel shows FPS and Mowed, and you tap it to see the other rows. The leaderboard stays visible, the fair-spawn panel starts collapsed, the joystick sits above the bar, and the Auto-tune lab opens as a bottom sheet.
 
 ## Known limits
 

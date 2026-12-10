@@ -83,7 +83,7 @@ kbd{font:600 12px Rubik,sans-serif;background:rgba(255,255,255,.14);border-radiu
 #fs .fsS b{color:var(--ink);font-variant-numeric:tabular-nums}
 #fsBoost.on{color:#4cc9f0;font-weight:700}
 #fs.min #fsBody{display:none}
-@media(max-width:700px){#fs{left:8px;top:190px;width:216px;padding:8px 9px}#fs.min{width:auto}#fs.min .fsH b{display:none}}
+@media(max-width:700px),(max-height:500px){#fs{left:8px;top:190px;width:216px;padding:8px 9px}#fs.min{width:auto}#fs.min .fsH b{display:none}}
 /* ===== FAIR-SPAWN MODULE: styles END ===== */
 /* [AUTOTUNE] panel styles: begin */
 #evo{position:fixed;left:14px;top:72px;width:318px;max-height:calc(100% - 190px);overflow-y:auto;padding:12px 14px;z-index:4;font-size:13px}
@@ -109,9 +109,9 @@ kbd{font:600 12px Rubik,sans-serif;background:rgba(255,255,255,.14);border-radiu
 #evoGenome i s{position:absolute;top:-3px;width:2px;height:12px;background:#fff;border-radius:2px;opacity:.9}
 #evoBanner{position:fixed;left:50%;top:14px;transform:translateX(-50%);padding:8px 14px;z-index:4;font-size:14px;white-space:nowrap;display:none}
 #evoBanner b{color:var(--acc)}
-@media(max-width:700px){#evo{left:8px;right:8px;width:auto;top:auto;bottom:8px;max-height:62%;z-index:6}#evoBanner{top:auto;bottom:calc(62% + 16px);font-size:12px}}
+@media(max-width:700px),(max-height:500px){#evo{left:8px;right:8px;width:auto;top:auto;bottom:8px;max-height:62%;z-index:6}#evoBanner{top:auto;bottom:calc(62% + 16px);font-size:12px}}
 /* [AUTOTUNE] panel styles: end */
-@media(max-width:700px){
+@media(max-width:700px),(max-height:500px){
  #rcol{top:62px;right:8px;width:auto;align-items:flex-end;gap:6px;max-height:calc(100% - 300px)}
  #stats:not(.open)>:nth-child(n+11){display:none} /* [MERGE] phone: show FPS to Mowed only; tap the panel for the rest */
  #stats:not(.open)>.meter{display:block}
@@ -125,3 +125,66 @@ kbd{font:600 12px Rubik,sans-serif;background:rgba(255,255,255,.14);border-radiu
  input[type=range]{width:110px}
 }
 @media(prefers-reduced-motion:reduce){#stats .meter i{transition:none}}
+
+/* [SCORE] leaderboard */
+#lb{padding:10px 14px}
+#lb .lbH{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+#lb .lbH b{font-size:14px;font-weight:800;color:var(--acc);white-space:nowrap}
+#lb .lbH span{font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+#lbList{list-style:none;margin:6px 0 0;padding:0;font-size:13px}
+#lbList li{display:flex;align-items:center;gap:7px;padding:1px 0}
+#lbList li i{width:9px;height:9px;border-radius:50%;flex:none}
+#lbList li span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lbList li b{font-variant-numeric:tabular-nums}
+#lbList li.me span{color:var(--acc);font-weight:700}
+#lbList li.empty{color:var(--dim)}
+#toast{width:min(92vw,420px)}
+#toast p{margin:6px 0;color:var(--dim);font-size:14px}
+#toast .podium{list-style:none;margin:10px 0;padding:0;text-align:left}
+#toast .podium li{display:flex;justify-content:space-between;gap:12px;padding:5px 10px;border-radius:8px;font-size:15px}
+#toast .podium li:first-child{background:rgba(255,210,63,.16);font-weight:700}
+#toast .podium li.me{outline:1px solid var(--acc)}
+#toast .podium b{display:inline;font-size:inherit;font-weight:700;color:inherit;font-variant-numeric:tabular-nums}
+#toast .hint{font-size:13px}
+#toast button{margin-top:4px}
+#start .goal{color:var(--ink);background:rgba(255,210,63,.12);border-radius:10px;padding:8px 12px}
+#start .goal b{color:var(--acc)}
+#start .tune{color:var(--acc);font-size:14px;margin:0 0 12px}
+#start .tch,body.touch #start .kb{display:none}
+body.touch #start li.tch{display:list-item}
+
+/* [MOBILE] bottom bar: desktop shows everything; phones fold the extras behind More */
+#railMore{display:contents}
+#moreBtn{display:none}
+@media(max-width:700px),(max-height:500px){
+ #rail{left:8px;right:8px;transform:none;width:auto;max-width:none;justify-content:flex-start;gap:6px;padding:8px}
+ #rail .bots{padding:0 2px;gap:6px}
+ #rail input[type=range]{width:84px}
+ #rail .xl{display:none}
+ #lb .lbH{flex-wrap:wrap;gap:0 8px}
+ #moreBtn{display:inline-block;margin-left:auto}
+ #railMore{display:none}
+ #rail.open #railMore{display:flex;flex-wrap:wrap;gap:6px;width:100%;max-height:42vh;overflow-y:auto;padding-top:6px;border-top:1px solid var(--line)}
+ button,select{min-height:42px}
+ .chk{min-height:42px}
+ .chk input{width:20px;height:20px}
+ #joy{left:14px;bottom:118px;width:124px;height:124px}
+ #lb{padding:7px 10px;width:186px}
+ #lb .lbH b{font-size:12px}
+ #lb .lbH span{font-size:12px}
+ #lbList{font-size:12px;margin-top:3px}
+ #stats:not(.open){width:186px}
+ #stats:not(.open)>:nth-child(n+3):nth-child(-n+8){display:none} /* phone: FPS and Mowed only; tap for the rest */
+ #fs{top:56px}
+ #start{padding:10px}
+ #start .card{padding:18px 18px 16px}
+ #start p{font-size:15px}
+ #start ul{font-size:14px;margin-bottom:12px}
+ #toast{top:10%;padding:14px 16px}
+ #toast b{font-size:21px}
+}
+@media(max-height:500px){
+ #rcol{max-height:calc(100% - 80px)}
+ #joy{bottom:70px;width:110px;height:110px}
+}
+#rail.open ~ #joy{display:none!important} /* [MOBILE] the open bar would sit under the joystick */

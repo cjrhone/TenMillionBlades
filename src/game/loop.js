@@ -1,5 +1,6 @@
 // src/game/loop.js (generated split of the merged build; edit freely)
 import { St } from '../state.js';
+import { Score } from '../features/score.js';
 import { $, TIERS } from '../core/config.js';
 import { camera, renderer, scene } from '../core/renderer.js';
 import { AT } from '../features/autotune.js';
@@ -56,9 +57,10 @@ export function frame(now) {
     if (!ab) { if (St.fpsHold > 0) St.fpsHold--; else { fpsBy[St.packed ? 1 : 0] = fps; showAB(); } } // PACKING v2
     dbgReadout(now); // [NETCODE v2]
     $('sMw').textContent = St.mowers.length; $('sPc').textContent = pct.toFixed(1) + '%'; $('bar').style.width = pct + '%'; MS.stats(); /* MS-HOOK 12 */
+    Score.update(); // [SCORE] live leaderboard
     if (pct >= 99.5 && !St.finished) {
       St.finished = true; const s = Math.round((performance.now() - roundStart) / 1000);
-      $('toastS').textContent = `${St.mowers.length} mower${St.mowers.length > 1 ? 's' : ''}, ${Math.floor(s / 60)}m ${s % 60}s. Press Regrow lawn to go again.`;
+      const res = Score.finish(s); $('toastT').textContent = res.title; $('toastS').innerHTML = res.body; // [SCORE] most grass mowed wins
       $('toast').style.display = 'block';
     }
   }

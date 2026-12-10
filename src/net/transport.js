@@ -85,6 +85,13 @@ export function updRemote(p) {
       for (let i = 0; i < d.length; i++) { const b = r.bots[i]; if (now - (b.hiT || -1e9) > NET.HOLD) setTgt(b, d[i].x, d[i].z, d[i].h, now); }
     }
   }
+  // [SCORE] each client is the authority on its own mowers' totals; until a total arrives, local credit stands
+  r.me.name = r.name;
+  r.bots.forEach((b, i) => { b.name = `${r.name}'s bot ${i + 1}`; });
+  if (typeof pr.sc === 'string' && pr.e === St.epoch && pr.sc.length < 1200) {
+    const v = pr.sc.split(',').map(x => Math.max(0, Math.min(1e6, parseInt(x, 10) || 0)));
+    r.me.mowed = v[0] || 0; r.bots.forEach((b, i) => { b.mowed = v[i + 1] || 0; });
+  }
   r.sr = pr.sr === 1;
   r.m = num(pr.m, 0, 1000) || 0; r.need = pr.need === 1;
   const e = num(pr.e, 0, 1e14) || 0; r.e = e;
@@ -128,11 +135,12 @@ export function shouldServe() {
 export function sendPresence() {
   const live = !!room && room.connected();
   if (!live && !sims.length) return;
-  const o = { v: 2, n: myName, c: myColor, p: [+player.x.toFixed(2), +player.z.toFixed(2), +player.h.toFixed(3)], b: encBotsOf(bots), e: St.epoch, m: Math.round(St.cutCount / (G * G) * 1000), need: needSnap ? 1 : null, sr: sectorsOK ? 1 : 0 };
+  const o = { v: 2, n: myName, c: myColor, p: [+player.x.toFixed(2), +player.z.toFixed(2), +player.h.toFixed(3)], b: encBotsOf(bots), e: St.epoch, m: Math.round(St.cutCount / (G * G) * 1000), need: needSnap ? 1 : null, sr: sectorsOK ? 1 : 0, sc: [player, ...bots].map(m => m.mowed | 0).join(',') }; // [SCORE] cells mowed by me, then each of my bots
   if (snapPayload) { o.s0 = snapPayload.slice(0, 950); o.s1 = snapPayload.slice(950, 1900); o.s2 = snapPayload.slice(1900); o.se = St.epoch; }
   else { o.s0 = o.s1 = o.s2 = o.se = null; }
   let len = JSON.stringify(o).length;
   if (len > 3900) { delete o.b; len = JSON.stringify(o).length; }
+  if (len > 3900) { delete o.sc; len = JSON.stringify(o).length; } // [SCORE] scores are dropped before the lawn snapshot
   if (!snapPayload) lastLobbyBytes = len;
   netOut(len);
   if (live) room.presence(o).catch(() => { });

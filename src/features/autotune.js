@@ -43,7 +43,8 @@ AT = (() => {
     { k: 'pack', name: 'Blade layout', opts: [0, 1], w: 0, q: () => 1, fmt: v => v ? 'Hex packed' : 'Classic grid' },
     { k: 'pr', name: 'Render scale', min: PRMIN, max: PRMAX, w: .10, q: v => v / PRMAX, fmt: v => v.toFixed(2) + 'x' }
   ];
-  const MU = 4, LAMBDA = 6, MAXGEN = 10, WARM = 3, PER = 6; // PER frames per shot: 1 settle + 5 timed
+  const MU = 4, LAMBDA = 6, WARM = 3, PER = 6; let MAXGEN = 10; // [AUTO-RUN] 6 generations for the automatic first run, 10 when started by hand
+  // PER frames per shot: 1 settle + 5 timed
   // camera shots: [eye xyz, look-at xyz, weight]
   const SHOTS = [[0, 4.6, -74, 0, .9, -40, .4], [-76, 3.2, -76, 0, .9, 0, .4], [85, 110, 85, 0, 0, 0, .2]];
   const px = new Uint8Array(4);
@@ -99,8 +100,9 @@ AT = (() => {
   function useDefaults() { St.evoOn = false; St.autoQ = true; applyTier(); A.refresh(); }
 
   // ----- the run -----
-  function start() {
-    if (A.busy || ab) return; // [MERGE] never tune while the packing A/B test is running
+  function start(auto) {
+    if (A.busy || ab) return;
+    MAXGEN = auto === true ? 6 : 10; A.auto = auto === true; // [AUTO-RUN] // [MERGE] never tune while the packing A/B test is running
     target = +$('evoTarget').value || 60;
     prev = { evoOn: St.evoOn, autoQ: St.autoQ, R: Object.assign({}, St.R) };
     ensureOption();
@@ -117,7 +119,7 @@ AT = (() => {
   function next() {
     if (stopAsked) return finish();
     if (!queue.length) return endGeneration();
-    cur = queue.shift(); step = 0; samples = [[], [], []];
+    cur = queue.shift(); step = 0; samples = [[], [], []]; tuneNote(); // [AUTO-RUN]
     applyG(cur.g);
   }
   A.camera = () => {
@@ -222,7 +224,15 @@ AT = (() => {
     }
     if (!dots.length) { c.fillStyle = '#b9cdb0'; c.fillText('Fitness by generation appears here', L + (w - L - Rt) / 2, T + (h - T - B) / 2 + 3); }
   }
+  // [AUTO-RUN] progress line on the start card while the automatic first run is going
+  function tuneNote() {
+    const el = $('startTune'); if (!el) return;
+    if (A.busy) { el.hidden = false; el.textContent = `Tuning graphics for this device: generation ${Math.min(gen + 1, MAXGEN)} of ${MAXGEN}. You can start now; the camera comes back when it finishes.`; }
+    else if (A.auto && A.best) { el.hidden = false; el.textContent = `Graphics tuned: about ${Math.round(A.best.fps)} FPS of headroom at ${Math.round(A.best.q * 100)}% quality.`; }
+    else el.hidden = true;
+  }
   A.refresh = () => {
+    tuneNote();
     $('evoGo').textContent = A.busy ? 'Stop' : A.best ? 'Evolve again' : 'Start evolving';
     $('evoGo').className = A.busy ? '' : 'pri';
     $('evoTarget').disabled = A.busy; $('evoTarget').value = String(target);
@@ -256,6 +266,8 @@ AT = (() => {
   addEventListener('resize', drawChart);
 
   if (load()) { A.useBest(); msg(`Your saved profile is active: about ${Math.round(A.best.fps)} FPS of GPU headroom at ${Math.round(A.best.q * 100)}% quality. Evolve again any time, for example after a driver update or on a different screen.`); }
+  // [AUTO-RUN] no saved profile on this browser: evolve one automatically shortly after load
+  else setTimeout(() => { if (!A.busy && !St.evoOn) { msg('First visit on this device, so the grass settings are evolving automatically. Stop any time.'); start(true); } }, 1200);
   A.refresh();
   return A;
 })();

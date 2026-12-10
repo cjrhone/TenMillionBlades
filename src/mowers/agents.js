@@ -12,7 +12,7 @@ export let COLORS, NAMES, myColor, myName, player, bots, wrap, clamp, keys;
 export function addBot() {
   const s = Math.random() * 4, u = (Math.random() * 2 - 1) * (HALF - 2), e = HALF - 1.5;
   const [x, z] = s < 1 ? [u, -e] : s < 2 ? [u, e] : s < 3 ? [-e, u] : [e, u];
-  bots.push({ x, z, h: Math.atan2(-x, -z), v: 0, tgt: -1, co: -1, tT: 0, wander: 0, human: false, col: myColor, av: 0, slow: 1, nb: 0, crT: 0 }); // [NETCODE v2] av/slow/nb/crT
+  bots.push({ x, z, h: Math.atan2(-x, -z), v: 0, tgt: -1, co: -1, tT: 0, wander: 0, human: false, col: myColor, av: 0, slow: 1, nb: 0, crT: 0, name: 'Bot ' + (bots.length + 1), mowed: 0 }); // [NETCODE v2] av/slow/nb/crT; [SCORE] name, mowed
 }
 
 export function removeBot() { const b = bots.pop(); if (b && b.co >= 0) claims[b.co]--; }
@@ -76,7 +76,7 @@ COLORS = ['#e63946', '#f4a261', '#ffd23f', '#2a9d8f', '#4cc9f0', '#9b5de5', '#f1
 NAMES = ['Swift', 'Lucky', 'Mossy', 'Turbo', 'Dewy', 'Clover', 'Sunny', 'Zippy', 'Breezy', 'Fern'];
 myColor = COLORS[(Math.random() * COLORS.length) | 0];
 myName = NAMES[(Math.random() * NAMES.length) | 0] + ' ' + (10 + ((Math.random() * 90) | 0));
-player = { x: 0, z: -72, h: 0, v: 0, human: true, col: myColor, tag: null };
+player = { x: 0, z: -72, h: 0, v: 0, human: true, col: myColor, tag: null, name: myName, mowed: 0, me: true }; // [SCORE] name, mowed
 player.tag = makeTag('You', myColor);
 bots = [];
 wrap = a => Math.atan2(Math.sin(a), Math.cos(a));

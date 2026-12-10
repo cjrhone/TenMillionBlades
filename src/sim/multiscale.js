@@ -287,7 +287,7 @@ vec4 msDyn(vec2 wp, float coarseOnly){ vec2 uv = wp/${F.toFixed(1)}+0.5; float w
     const lab = document.createElement('label'); lab.className = 'chk'; lab.title = 'Cut grass grows back after about a minute';
     const rg = document.createElement('input'); rg.type = 'checkbox'; rg.id = 'msRegrow'; rg.disabled = !ok;
     rg.addEventListener('change', () => { S.regrow = rg.checked; uniforms.uMsRegrow.value = S.regrow ? 1 : 0; });
-    lab.append(rg, 'Regrowth'); rail.insertBefore(sel, snd); rail.insertBefore(lab, snd);
+    lab.append(rg, 'Regrowth'); snd.parentNode.insertBefore(sel, snd); snd.parentNode.insertBefore(lab, snd); // [MOBILE] #snd now sits inside #railMore
     // [MERGE] brand already shows v2; the per-feature tag was dropped
     const ul = document.querySelector('#start ul');
     if (ul) { const li = document.createElement('li'); li.textContent = 'New in v2: grass bends and springs back near you, and the far lawn runs as a coarse field. Switch Sim to Uniform to see the cost without it.'; ul.appendChild(li); }

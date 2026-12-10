@@ -58,4 +58,8 @@ if (isTouch) {
   const end = () => { jid = null; St.joyX = St.joyY = 0; knob.style.transform = ''; };
   joy.addEventListener('pointerup', end); joy.addEventListener('pointercancel', end);
 }
+// [MOBILE] phones fold the less-used controls behind "More"; the toast can be closed
+$('moreBtn').addEventListener('click', () => { const o = $('rail').classList.toggle('open'); $('moreBtn').setAttribute('aria-expanded', String(o)); $('moreBtn').textContent = o ? 'Less' : 'More'; });
+$('toastX').addEventListener('click', () => { $('toast').style.display = 'none'; });
+if (isTouch) document.body.classList.add('touch');
 }

@@ -51,6 +51,7 @@ export function cutAndStamp() {
     const m = St.mowers[i];
     stampArr[i * 4] = m.x; stampArr[i * 4 + 1] = m.z; stampArr[i * 4 + 2] = m.h; stampArr[i * 4 + 3] = 1;
     const got = markDisc(m.x + Math.sin(m.h) * .35, m.z + Math.cos(m.h) * .35, .62);
+    if (got) m.mowed = (m.mowed || 0) + got; // [SCORE] first mower to cut a cell gets the credit (in mower-list order within a frame)
     if (got && Math.random() < .8) { const dx = m.x - camera.position.x, dz = m.z - camera.position.z; if (dx * dx + dz * dz < 2500) spawnClip(m); }
   }
   stampGeo.instanceCount = n; stampAttr.needsUpdate = true;
