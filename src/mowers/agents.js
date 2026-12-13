@@ -66,6 +66,7 @@ export function updatePlayer(dt) {
   let th = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - St.joyY;
   let st = (keys.KeyA || keys.ArrowLeft ? 1 : 0) - (keys.KeyD || keys.ArrowRight ? 1 : 0) - St.joyX;
   th = clamp(th, -1, 1); st = clamp(st, -1, 1);
+  if (player.deadUntil) { player.v = 0; St.jumpReq = false; return; } // [FENCES] blown up: wait for the respawn
   if (keys.Space || St.jumpReq) Fences.jump(player); St.jumpReq = false; // [FENCES] Space or the touch Jump button
   const max = (keys.ShiftLeft || keys.ShiftRight ? 9.5 : 6.5) * Upgrade.speedOf(player); // [UPGRADE] gems
   const tv = (th > 0 ? th * max : th * 2.8) * World.drag(player); // [WORLD] tall grass is a crawl until coins grow the mower

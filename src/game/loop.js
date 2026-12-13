@@ -20,13 +20,16 @@ import { G, resetLawn, roundStart } from '../sim/coverage.js';
 import { MS } from '../sim/multiscale.js';
 import { Shapes } from '../features/shapes.js';
 import { Round } from '../features/round.js';
+import { Boom } from '../fx/boom.js';
 import { drive as titleDrive, cameraTick as titleCamera } from '../ui/title.js';
 
 export let last, time, fpsN, fpsT, fps, qT, qN, qF;
 
 export function frame(now) {
   requestAnimationFrame(frame);
-  const rdt = Math.max(0, (now - last) / 1000), dt = Math.min(.05, rdt); last = now; time += dt;
+  // [FENCES] crash beat: near-freeze for a quarter second, then ease back to full speed over ~0.9 s
+  const se = St.slowAt ? (now - St.slowAt) / 1000 : 9, ts = se < .25 ? .04 : se < 1.15 ? .04 + .96 * ((se - .25) / .9) ** 2 : 1;
+  const rdt = Math.max(0, (now - last) / 1000), dt = Math.min(.05, rdt) * ts; last = now; time += dt;
   MS.frameBegin(); /* MS-HOOK 8 */
   if (St.title) titleDrive(dt); else if (!St.roundOver) updatePlayer(dt); else player.v = 0; // [ROUND] everyone stops when time is up // [TITLE] the mower drives itself behind the title screen
   if (St.roundOver) { for (const b of bots) b.v = 0; } else if (!MS.bots(dt)) /* MS-HOOK 9 */ for (const b of bots) updateBot(b, dt);
@@ -44,7 +47,9 @@ export function frame(now) {
   MS.step(dt); /* MS-HOOK 10 */
   drawMowers();
   updateParticles(dt);
-  if (AT.busy) AT.camera(); else if (St.title) titleCamera(dt); /* [TITLE] cinematic shots */ else updateCamera(dt); // [AUTOTUNE] fixed benchmark shots while tuning
+  if (AT.busy) AT.camera(); else if (St.title) titleCamera(dt); /* [TITLE] cinematic shots */ else updateCamera(Math.min(.05, rdt));
+  if (St.shakeAt && !AT.busy) { const k = 1 - (now - St.shakeAt) / 900; if (k > 0) { const a = .45 * k * k; camera.position.x += (Math.random() - .5) * a; camera.position.y += (Math.random() - .5) * a; camera.position.z += (Math.random() - .5) * a; camera.updateMatrixWorld(); } } // [FENCES] crash shake
+  Boom.update(dt); // [FENCES] fireball, shockwave, sparks, smoke // [AUTOTUNE] fixed benchmark shots while tuning
   Popups.update(dt, !AT.busy && Math.abs(player.v) > .3); // [UPGRADE] floating text, arrows and the slowdown warning
   drawDbg(now); // [NETCODE v2]
   common.uTime.value = time; common.uCam.value.copy(camera.position);

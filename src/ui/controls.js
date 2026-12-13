@@ -71,6 +71,9 @@ let dbgOn0 = false; try { dbgOn0 = localStorage.getItem('tmb.debug') === '1'; } 
 setDebug(dbgOn0);
 $('dbgMode').addEventListener('click', () => setDebug(!document.body.classList.contains('debug')));
 addEventListener('keydown', e => { if (e.code === 'Backquote' && !St.title && !(e.target.tagName === 'INPUT' && e.target.type !== 'range')) setDebug(!document.body.classList.contains('debug')); });
+// [FENCES] buttons and selects give focus back after use, so Space jumps instead of pressing the last button clicked
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button'); if (b && !b.closest('#start') && !b.closest('#evo')) b.blur(); });
+document.addEventListener('change', e => { if (e.target.tagName === 'SELECT' || e.target.type === 'checkbox') e.target.blur(); });
 $('jumpBtn').addEventListener('pointerdown', e => { St.jumpReq = true; e.preventDefault(); e.stopPropagation(); }); // [FENCES]
 $('toastX').addEventListener('click', () => { $('toast').style.display = 'none'; });
 if (isTouch) document.body.classList.add('touch');

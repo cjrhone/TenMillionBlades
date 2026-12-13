@@ -1,6 +1,7 @@
 // src/fx/audio.js (generated split of the merged build; edit freely)
 import { St } from '../state.js';
 import { player } from '../mowers/agents.js';
+import { updateMow } from './sfx.js';
 
 export let actx, eng;
 
@@ -15,6 +16,7 @@ export function startAudio() {
 }
 
 export function updateAudio() {
+  updateMow(); // [AUDIO] mowing layer
   if (!eng) return; const s = Math.abs(player.v), t = actx.currentTime;
   eng.o1.frequency.setTargetAtTime(42 + s * 9, t, .1); eng.o2.frequency.setTargetAtTime(21 + s * 4.5, t, .1);
   eng.g.gain.setTargetAtTime(St.soundOn ? .035 + s * .005 : 0, t, .15);

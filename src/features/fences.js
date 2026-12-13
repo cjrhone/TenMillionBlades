@@ -15,6 +15,8 @@ import { player } from '../mowers/agents.js';
 import { Upgrade } from './upgrade.js';
 import { actx } from '../fx/audio.js';
 import { pop } from '../fx/popups.js';
+import { hop, thud, bigBoom } from '../fx/sfx.js';
+import { Boom } from '../fx/boom.js';
 
 const CAP = 20000, SPACING = 1.5, POST_H = .5, RISE = .5, FADE = .9, JUMP = .75, PEAK = 1.2;
 let im, aLife, life, terr, tid = 0, now = 0, top = 0;
@@ -109,7 +111,8 @@ function claim(m, cells) {
 }
 
 // ---------- jumping ----------
-function jump(m) { if (!(m.jumpT > 0)) m.jumpT = JUMP; }
+function jump(m) { if (!(m.jumpT > 0) && !m.deadUntil) { m.jumpT = JUMP; if (m === player) hop(); } }
+const phase = m => m.jumpT > 0 ? 1 - m.jumpT / JUMP : 0;
 function hopY(m) { return m.jumpT > 0 ? Math.sin((1 - m.jumpT / JUMP) * Math.PI) * PEAK * Math.sqrt(m.sz || 1) : 0; }
 const air = m => hopY(m) > .12; // airborne mowers don't cut
 const keyAt = (x, z) => {
@@ -117,39 +120,17 @@ const keyAt = (x, z) => {
   const id = terr[j * G + i], t = id ? terrs.get(id) : null; return t ? t.owner : 0; // merges keep the owner, so a merge is not a crossing
 };
 
-// ---------- explosion ----------
-const XN = 900; let xPos, xVel, xLife, xCol, xGeo, xHead = 0;
-const XPAL = [[1, .55, .1], [1, .25, .05], [1, .85, .3], [.15, .15, .15], [.3, .3, .3]];
+// ---------- crash ----------
 function explode(m) {
-  for (let c = 0; c < 160; c++) {
-    const i = xHead, a = Math.random() * 6.283, sp = 2 + Math.random() * 6; xHead = (xHead + 1) % XN;
-    xPos[i * 3] = m.x; xPos[i * 3 + 1] = .5; xPos[i * 3 + 2] = m.z;
-    xVel[i * 3] = Math.cos(a) * sp; xVel[i * 3 + 1] = 2 + Math.random() * 7; xVel[i * 3 + 2] = Math.sin(a) * sp; xLife[i] = .7 + Math.random() * .9;
-    const p = XPAL[(Math.random() * XPAL.length) | 0]; xCol[i * 3] = p[0]; xCol[i * 3 + 1] = p[1]; xCol[i * 3 + 2] = p[2];
-  }
-  xGeo.attributes.color.needsUpdate = true;
-  if (m === player) {
-    boom(); pop('BOOM!', 'big', { life: 1.4, rise: 80 });
+  const me = m === player;
+  Boom.explode(m.x, m.z, me);
+  m.jumpT = 0; m.v = 0; m.fz = undefined;
+  if (me) {
+    bigBoom(); pop('BOOM!', 'big', { life: 1.6, rise: 80 });
     Upgrade.flash('You hit a fence! Starting over as a beginner mower. Jump with Space');
-  }
-  Upgrade.respawn(m); m.fz = undefined; m.jumpT = 0;
-}
-function boom() {
-  if (!actx || !St.soundOn) return;
-  try {
-    const t0 = actx.currentTime, len = .7, buf = actx.createBuffer(1, actx.sampleRate * len | 0, actx.sampleRate), d = buf.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2.5);
-    const src = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
-    src.buffer = buf; f.type = 'lowpass'; f.frequency.setValueAtTime(1800, t0); f.frequency.exponentialRampToValueAtTime(120, t0 + len);
-    g.gain.value = .35; src.connect(f); f.connect(g); g.connect(actx.destination); src.start(t0);
-  } catch (e) { }
-}
-function stepX(dt) {
-  for (let i = 0; i < XN; i++) {
-    if (xLife[i] <= 0) continue; xLife[i] -= dt; if (xLife[i] <= 0) { xPos[i * 3 + 1] = -50; continue; }
-    xVel[i * 3 + 1] -= 14 * dt; xPos[i * 3] += xVel[i * 3] * dt; xPos[i * 3 + 1] = Math.max(.05, xPos[i * 3 + 1] + xVel[i * 3 + 1] * dt); xPos[i * 3 + 2] += xVel[i * 3 + 2] * dt;
-  }
-  xGeo.attributes.position.needsUpdate = true;
+    const t = performance.now(); St.slowAt = t; St.shakeAt = t; // slow-motion beat and camera shake (see loop.js)
+    m.deadUntil = t + 1700;                                       // the wreck holds the camera before the respawn
+  } else Upgrade.respawn(m);
 }
 
 function tick(dt) {
@@ -159,9 +140,9 @@ function tick(dt) {
     for (const sl of f.slots) { m4.makeScale(0, 0, 0); im.setMatrixAt(sl, m4); life[sl * 2 + 1] = -1; free.push(sl); }
     im.instanceMatrix.needsUpdate = true;
   }
-  stepX(dt);
   for (const m of St.mowers) {
-    if (m.jumpT > 0) m.jumpT -= dt;
+    if (m.deadUntil) { if (performance.now() >= m.deadUntil) { m.deadUntil = 0; Upgrade.respawn(m); m.fz = undefined; m.lx = undefined; } continue; }
+    if (m.jumpT > 0) { m.jumpT -= dt; if (m.jumpT <= 0 && !m.remote) { if (m === player) thud(Math.sqrt(m.sz || 1)); Boom.dust(m.x, m.z); } } // landing
     const key = keyAt(m.x, m.z);
     const tele = m.lx !== undefined && (m.x - m.lx) ** 2 + (m.z - m.lz) ** 2 > 9; m.lx = m.x; m.lz = m.z; // respawns and net corrections aren't crossings
     const auto = !m.remote && (m !== player || St.title); // bots (and the title-screen demo) jump on their own
@@ -173,7 +154,7 @@ function tick(dt) {
 
 function reset() {
   terr.fill(0); terrs.clear(); free.length = 0; pendingFree.length = 0; top = 0; im.count = 0;
-  for (const m of St.mowers || []) { m.fz = undefined; m.jumpT = 0; }
+  for (const m of St.mowers || []) { m.fz = undefined; m.jumpT = 0; if (m.deadUntil) { m.deadUntil = 0; Upgrade.respawn(m); } }
 }
 
 function init() {
@@ -204,12 +185,7 @@ function init() {
   im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.count = 0; im.frustumCulled = false;
   im.setColorAt(0, white); im.instanceColor.setUsage(THREE.DynamicDrawUsage);
   scene.add(im);
-  xPos = new Float32Array(XN * 3).fill(-50); xVel = new Float32Array(XN * 3); xLife = new Float32Array(XN); xCol = new Float32Array(XN * 3);
-  xGeo = new THREE.BufferGeometry();
-  xGeo.setAttribute('position', new THREE.BufferAttribute(xPos, 3).setUsage(THREE.DynamicDrawUsage));
-  xGeo.setAttribute('color', new THREE.BufferAttribute(xCol, 3).setUsage(THREE.DynamicDrawUsage));
-  const xp = new THREE.Points(xGeo, new THREE.PointsMaterial({ size: .22, vertexColors: true })); xp.frustumCulled = false; scene.add(xp);
-  window.__fences = { terrs, get top() { return top; }, get free() { return free.length; } }; // test handle
+  window.__fences = { claim, terrs, get top() { return top; }, get free() { return free.length; } }; // test handle
 }
 
-export const Fences = { init, claim, tick, reset, hopY, jump, air };
+export const Fences = { init, claim, tick, reset, hopY, jump, air, phase };
