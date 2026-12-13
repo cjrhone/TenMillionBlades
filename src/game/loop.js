@@ -48,7 +48,7 @@ export function frame(now) {
   drawMowers();
   updateParticles(dt);
   if (AT.busy) AT.camera(); else if (St.title) titleCamera(dt); /* [TITLE] cinematic shots */ else updateCamera(Math.min(.05, rdt));
-  if (St.shakeAt && !AT.busy) { const k = 1 - (now - St.shakeAt) / 900; if (k > 0) { const a = .45 * k * k; camera.position.x += (Math.random() - .5) * a; camera.position.y += (Math.random() - .5) * a; camera.position.z += (Math.random() - .5) * a; camera.updateMatrixWorld(); } } // [FENCES] crash shake
+  if (St.shakeAt && !AT.busy) { const k = 1 - (now - St.shakeAt) / (St.shakeMs || 900); if (k > 0) { const a = (St.shakeAmp || .45) * k * k; camera.position.x += (Math.random() - .5) * a; camera.position.y += (Math.random() - .5) * a; camera.position.z += (Math.random() - .5) * a; camera.updateMatrixWorld(); } } // [FENCES] crash shake
   Boom.update(dt); // [FENCES] fireball, shockwave, sparks, smoke // [AUTOTUNE] fixed benchmark shots while tuning
   Popups.update(dt, !AT.busy && Math.abs(player.v) > .3); // [UPGRADE] floating text, arrows and the slowdown warning
   drawDbg(now); // [NETCODE v2]

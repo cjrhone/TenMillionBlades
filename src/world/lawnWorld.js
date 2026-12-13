@@ -107,7 +107,7 @@ function collide(mowers) {
     if (m.remote) continue; const mr = .7 * (m.sz || 1);
     for (const t of trees) {
       const dx = m.x - t.x, dz = m.z - t.z, rr = .45 * t.s + mr, d2 = dx * dx + dz * dz;
-      if (d2 < rr * rr && d2 > 1e-6) { const d = Math.sqrt(d2), k = (rr - d) / d; m.x += dx * k; m.z += dz * k; m.v *= .9; } // scrub speed on contact
+      if (d2 < rr * rr && d2 > 1e-6) { const d = Math.sqrt(d2), k = (rr - d) / d; if (Math.abs(m.v || 0) > 1.2 && !(m.jumpT > 0)) m.treeHit = true; /* [HAZARDS] hitting a trunk at speed blows the mower up */ m.x += dx * k; m.z += dz * k; m.v *= .9; } // scrub speed on contact
     }
   }
 }

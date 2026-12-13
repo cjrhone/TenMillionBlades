@@ -45,13 +45,13 @@ function reset() { for (const m of [player, ...bots]) beginner(m); paint(); }
 
 // big crushes small: called for every contact pair. Only our own (local) mowers can be flattened here;
 // other players flatten theirs on their own screens.
+let explodeHook = null; const setExplode = fn => { explodeHook = fn; };
 function crush(a, b) {
   const la = a.lv || 0, lb = b.lv || 0; if (la === lb) return false;
   const [big, small] = la > lb ? [a, b] : [b, a];
-  if (small.remote) return false;
-  respawn(small);
-  if (small === player) { tone(220, 55, .6, 'sawtooth'); flash(`Flattened by ${big === player ? 'you' : big.name || 'a bigger mower'}! Back to a beginner mower`); }
-  else if (big === player) { tone(660, 330, .3); flash(`You flattened ${small.name || 'a mower'}!`); }
+  if (small.remote || small.deadUntil || big.deadUntil) return false;
+  if (explodeHook) explodeHook(small, 'crushed', big); else respawn(small); // [HAZARDS] the smaller mower blows up
+  if (big === player) { tone(660, 330, .3); flash(`You mowed down ${small.name || 'a mower'}!`); }
   big.crushes = (big.crushes || 0) + 1;
   return true;
 }
@@ -81,5 +81,5 @@ function bonus(m, n) {
     Popups.pop(`+${n} bonus coins`, 'coin', { life: 2.2 }); paint();
   }
 }
-export const Upgrade = { coin, gem, reset, paint, crush, respawn, bonus, flash, tone, levelOf, sizeOf, speedOf };
+export const Upgrade = { coin, gem, reset, paint, crush, respawn, bonus, flash, tone, setExplode, levelOf, sizeOf, speedOf };
 window.__up = Upgrade; // debug handle

@@ -98,4 +98,4 @@ export function init() {
   sp.frustumCulled = false; sp.renderOrder = 5; scene.add(sp);
 }
 
-export const Boom = { init, update, explode, dust: (x, z) => { for (let i = 0; i < 14; i++) { emit(x, z, 2); const j = (head + SN - 1) % SN; sVel[j * 3] *= 1.6; sVel[j * 3 + 2] *= 1.6; sVel[j * 3 + 1] = .3; sSize[j] = .35; sMax[j] = sLife[j] = .6; sCol[j * 3] = .55; sCol[j * 3 + 1] = .5; sCol[j * 3 + 2] = .4; } sGeo.attributes.aCol.needsUpdate = true; } };
+export const Boom = { init, update, explode, smoke: (x, y, z) => { emit(x, z, 2); const j = (head + SN - 1) % SN; sPos[j * 3 + 1] = y; sVel[j * 3] *= .3; sVel[j * 3 + 2] *= .3; sVel[j * 3 + 1] = 1 + Math.random(); sSize[j] = .35; sMax[j] = sLife[j] = 1.2; sCol[j * 3] = sCol[j * 3 + 1] = sCol[j * 3 + 2] = .45; sGeo.attributes.aCol.needsUpdate = true; }, dust: (x, z) => { for (let i = 0; i < 14; i++) { emit(x, z, 2); const j = (head + SN - 1) % SN; sVel[j * 3] *= 1.6; sVel[j * 3 + 2] *= 1.6; sVel[j * 3 + 1] = .3; sSize[j] = .35; sMax[j] = sLife[j] = .6; sCol[j * 3] = .55; sCol[j * 3 + 1] = .5; sCol[j * 3 + 2] = .4; } sGeo.attributes.aCol.needsUpdate = true; } };

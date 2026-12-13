@@ -9,15 +9,24 @@
 import * as THREE from 'three';
 import { St } from '../state.js';
 import { HALF } from '../core/config.js';
-import { scene } from '../core/renderer.js';
+import { scene, camera } from '../core/renderer.js';
 import { G, CELL } from '../sim/coverage.js';
 import { player } from '../mowers/agents.js';
 import { Upgrade } from './upgrade.js';
 import { actx } from '../fx/audio.js';
 import { pop } from '../fx/popups.js';
-import { hop, thud, bigBoom } from '../fx/sfx.js';
+import { hop, thud, bigBoom, smallBoom } from '../fx/sfx.js';
+import { World } from '../world/lawnWorld.js';
 import { Boom } from '../fx/boom.js';
 
+const HEAT_MAX = 10; // seconds of tall grass before an engine blows
+let heatShown = -1, warned = false;
+function heatHud(k) {
+  if (Math.abs(k - heatShown) < .01) return; heatShown = k;
+  const el = document.getElementById('heat'), f = document.getElementById('heatFill'); if (!el) return;
+  el.classList.toggle('on', k > .01); el.classList.toggle('hot', k > .7); f.style.width = (k * 100).toFixed(1) + '%';
+  if (k > .7 && !warned) { warned = true; pop('Engine overheating! Get out of the tall grass', 'warn', { life: 2.2 }); } else if (k < .4) warned = false;
+}
 const CAP = 20000, SPACING = 1.5, POST_H = .5, RISE = .5, FADE = .9, JUMP = .75, PEAK = 1.2;
 let im, aLife, life, terr, tid = 0, now = 0, top = 0;
 const terrs = new Map(), free = [], pendingFree = [];
@@ -121,16 +130,29 @@ const keyAt = (x, z) => {
 };
 
 // ---------- crash ----------
-function explode(m) {
+// [HAZARDS] every way a mower can blow up: fence, tree, overheating, or a bigger mower mowing it down
+const WHY = {
+  fence: () => 'You hit a fence! Jump with Space',
+  tree: () => 'You crashed into a tree!',
+  heat: () => 'Your engine overheated in the tall grass!',
+  crushed: by => `Mowed down by ${by && by !== player ? by.name || 'a bigger mower' : 'a bigger mower'}!`
+};
+function shake(amp, ms) { const t = performance.now(), left = St.shakeAt ? (1 - (t - St.shakeAt) / (St.shakeMs || 900)) * (St.shakeAmp || 0) : 0; if (amp >= left) { St.shakeAt = t; St.shakeAmp = amp; St.shakeMs = ms; } }
+function explode(m, why = 'fence', by = null) {
+  if (m.deadUntil) return;
   const me = m === player;
   Boom.explode(m.x, m.z, me);
-  m.jumpT = 0; m.v = 0; m.fz = undefined;
+  m.jumpT = 0; m.v = 0; m.fz = undefined; m.heat = 0;
   if (me) {
     bigBoom(); pop('BOOM!', 'big', { life: 1.6, rise: 80 });
-    Upgrade.flash('You hit a fence! Starting over as a beginner mower. Jump with Space');
-    const t = performance.now(); St.slowAt = t; St.shakeAt = t; // slow-motion beat and camera shake (see loop.js)
+    Upgrade.flash(WHY[why](by) + ' Starting over as a beginner mower');
+    const t = performance.now(); St.slowAt = t; shake(.45, 900); // slow-motion beat and a big shake (see loop.js)
     m.deadUntil = t + 1700;                                       // the wreck holds the camera before the respawn
-  } else Upgrade.respawn(m);
+  } else {
+    const d = Math.hypot(m.x - camera.position.x, m.z - camera.position.z);
+    if (d < 70) { shake(.05 + .2 * (1 - d / 70), 380); if (d < 40) smallBoom(1 - d / 40); } // every blast gives a small random shake, stronger when close
+    Upgrade.respawn(m);
+  }
 }
 
 function tick(dt) {
@@ -142,19 +164,28 @@ function tick(dt) {
   }
   for (const m of St.mowers) {
     if (m.deadUntil) { if (performance.now() >= m.deadUntil) { m.deadUntil = 0; Upgrade.respawn(m); m.fz = undefined; m.lx = undefined; } continue; }
+    const demo = St.title && m === player; // the title-screen demo never blows up
+    if (!m.remote && !demo) { // [HAZARDS] trees and engine heat
+      if (m.treeHit) { m.treeHit = false; explode(m, 'tree'); continue; }
+      const tall = !(m.jumpT > 0) && Math.abs(m.v || 0) > .3 && World.drag(m) < .95; // pushing into grass taller than the mower can take
+      m.heat = Math.max(0, (m.heat || 0) + (tall ? dt : -dt * .6));
+      if (m.heat >= HEAT_MAX) { explode(m, 'heat'); continue; }
+      if (m.heat > HEAT_MAX * .5 && Math.random() < dt * (4 + 14 * m.heat / HEAT_MAX)) Boom.smoke(m.x, .9 * (m.sz || 1) + hopY(m), m.z); // smoke when hot
+      if (m === player) heatHud(m.heat / HEAT_MAX);
+    }
     if (m.jumpT > 0) { m.jumpT -= dt; if (m.jumpT <= 0 && !m.remote) { if (m === player) thud(Math.sqrt(m.sz || 1)); Boom.dust(m.x, m.z); } } // landing
     const key = keyAt(m.x, m.z);
     const tele = m.lx !== undefined && (m.x - m.lx) ** 2 + (m.z - m.lz) ** 2 > 9; m.lx = m.x; m.lz = m.z; // respawns and net corrections aren't crossings
     const auto = !m.remote && (m !== player || St.title); // bots (and the title-screen demo) jump on their own
     if (auto && !(m.jumpT > 0)) { const la = Math.max(.9, Math.abs(m.v || 0) * .32) * Math.sqrt(m.sz || 1); if (keyAt(m.x + Math.sin(m.h) * la, m.z + Math.cos(m.h) * la) !== key) jump(m); }
-    if (m.fz !== undefined && key !== m.fz && !tele && !m.remote && hopY(m) < POST_H * .9) { explode(m); continue; } // other players explode on their own screens
+    if (m.fz !== undefined && key !== m.fz && !tele && !m.remote && !demo && hopY(m) < POST_H * .9) { explode(m); continue; } // other players explode on their own screens
     m.fz = key;
   }
 }
 
 function reset() {
   terr.fill(0); terrs.clear(); free.length = 0; pendingFree.length = 0; top = 0; im.count = 0;
-  for (const m of St.mowers || []) { m.fz = undefined; m.jumpT = 0; if (m.deadUntil) { m.deadUntil = 0; Upgrade.respawn(m); } }
+  for (const m of St.mowers || []) { m.fz = undefined; m.jumpT = 0; m.heat = 0; if (m.deadUntil) { m.deadUntil = 0; Upgrade.respawn(m); } }
 }
 
 function init() {
@@ -185,7 +216,8 @@ function init() {
   im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.count = 0; im.frustumCulled = false;
   im.setColorAt(0, white); im.instanceColor.setUsage(THREE.DynamicDrawUsage);
   scene.add(im);
+  Upgrade.setExplode(explode); // [HAZARDS] crushes go through the same explosion
   window.__fences = { claim, terrs, get top() { return top; }, get free() { return free.length; } }; // test handle
 }
 
-export const Fences = { init, claim, tick, reset, hopY, jump, air, phase };
+export const Fences = { init, claim, tick, reset, hopY, jump, air, phase, explode };

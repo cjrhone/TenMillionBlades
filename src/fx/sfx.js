@@ -58,6 +58,16 @@ export function bigBoom() {
   } catch (e) { }
 }
 
+// a farther, smaller explosion (other mowers)
+export function smallBoom(k = 1) {
+  if (!ok()) return;
+  try {
+    const t = actx.currentTime, s = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
+    s.buffer = noise(); f.type = 'lowpass'; f.frequency.setValueAtTime(1400, t); f.frequency.exponentialRampToValueAtTime(100, t + .6);
+    env(g, t, .004, .22 * k, .6); s.connect(f); f.connect(g); g.connect(actx.destination); s.start(t, Math.random()); s.stop(t + .7);
+  } catch (e) { }
+}
+
 // continuous mowing layer, called every frame from updateAudio()
 export function updateMow() {
   if (!actx) return;

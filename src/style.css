@@ -299,3 +299,10 @@ body.touch #jumpBtn small{display:none}
 #fs .upBar{flex:1 0 100%;position:relative;display:block;height:7px;margin-top:5px;border-radius:6px;background:rgba(255,255,255,.14);overflow:hidden}
 #fs .upBar i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:6px;background:linear-gradient(90deg,#8bd450,#ffd23f);transition:width .35s}
 #fs .upBar.max i{background:linear-gradient(90deg,#ffd23f,#fff3b0,#ffd23f)}
+/* [HAZARDS] engine heat: shows only while the engine is warm */
+#fs .heat{display:none;flex:1 0 100%;align-items:center;gap:8px;margin-top:4px;font-size:12px;color:var(--dim)}
+#fs .heat.on{display:flex}
+#fs .heatBar{position:relative;flex:1;height:7px;border-radius:6px;background:rgba(255,255,255,.14);overflow:hidden}
+#fs .heatBar i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:6px;background:linear-gradient(90deg,#ffb347,#ff5a3c)}
+#fs .heat.hot{color:#ff8a7a}
+#fs .heat.hot .heatBar i{animation:tBlink .5s ease-in-out infinite}
