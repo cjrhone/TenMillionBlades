@@ -54,10 +54,12 @@ function refuse(why) {
   return new Response(null, { status: 101, webSocket: client });
 }
 const mmOf = env => env.MM.get(env.MM.idFromName('mm'));
+// Settings can be overridden without a code change: a TMB_CFG variable holding JSON, e.g. {"ROUND_MS":120000}
+let tuned = false; function tune(env) { if (tuned) return; tuned = true; try { if (env && env.TMB_CFG) Object.assign(CFG, JSON.parse(env.TMB_CFG)); } catch { } }
 
 export default {
   async fetch(req, env) {
-    const url = new URL(req.url);
+    tune(env); const url = new URL(req.url);
     if (url.pathname === '/ws') {
       if (req.headers.get('Upgrade') !== 'websocket') return new Response('expected websocket', { status: 426 });
       const q = url.searchParams, pid = q.get('pid') || '';
@@ -92,7 +94,7 @@ class Store {
 // ------------------------------------------------------------------------------------------------
 export class Matchmaker extends DurableObject {
   constructor(ctx, env) {
-    super(ctx, env); this.store = new Store(ctx);
+    super(ctx, env); tune(env); this.store = new Store(ctx);
     const s = this.store.get('tbl') || { seq: 0, matches: {} }; this.seq = s.seq; this.matches = s.matches;
   }
   save() { this.store.put('tbl', { seq: this.seq, matches: this.matches }); }
@@ -150,7 +152,7 @@ export class Matchmaker extends DurableObject {
 // ------------------------------------------------------------------------------------------------
 export class Match extends DurableObject {
   constructor(ctx, env) {
-    super(ctx, env); this.store = new Store(ctx);
+    super(ctx, env); tune(env); this.store = new Store(ctx);
     this.id = null; this.phase = 'idle'; this.ep = 0; this.seed = 0; this.endsAt = 0; this.nextAt = 0;
     this.mowers = new Map(); this.conns = new Map(); this.hseq = 100; this.rv = 0; this.dirty = false;
     this.cut = new Uint8Array(CFG.G * CFG.G / 8); this.cutCount = 0; this.tot = 0; this.shapes = [];
@@ -191,7 +193,7 @@ export class Match extends DurableObject {
   online() { return [...this.conns.values()]; }
   active() { return this.online().filter(m => !m.away); }
   byPid(pid) { for (const m of this.mowers.values()) if (m.k === 1 && m.pid === pid) return m; return null; }
-  roster() { const r = []; for (const m of this.mowers.values()) r.push(m.k === 1 ? { i: m.i, k: 1, n: m.n, c: m.c, a: m.away || !m.ws ? 1 : 0 } : { i: m.i, k: 0, n: m.n, c: m.c, o: m.o, p: [m.x, m.z, m.h, m.sc, m.cz] }); return r; } // a bot's entry carries its state, so a new driver picks it up where it was
+  roster() { const r = []; for (const m of this.mowers.values()) r.push(m.k === 1 ? { i: m.i, k: 1, n: m.n, c: m.c, a: m.away || !m.ws ? 1 : 0, p: [m.x, m.z, m.h] } : { i: m.i, k: 0, n: m.n, c: m.c, o: m.o, p: [m.x, m.z, m.h, m.sc, m.cz] }); return r; } // a bot's entry carries its state, so a new driver picks it up where it was
   info() { return [this.phase, this.ep, this.seed, this.endsAt, this.nextAt]; }
   edgeSpot(m) { const s = Math.random() * 4, u = Math.round((Math.random() * 2 - 1) * (CFG.F / 2 - 2) * 100), e = (CFG.F / 2 - 1.5) * 100; [m.x, m.z] = s < 1 ? [u, -e] : s < 2 ? [u, e] : s < 3 ? [-e, u] : [e, u]; m.h = Math.round(Math.atan2(-m.x, -m.z) * 1000); }
 

@@ -61,6 +61,7 @@ export function cutAndStamp() {
     const sz = m.sz || 1; // [UPGRADE] bigger mowers cut a wider swath
     stampArr[i * 4] = m.x; stampArr[i * 4 + 1] = m.z; stampArr[i * 4 + 2] = m.h; stampArr[i * 4 + 3] = sz;
     if (Fences.air(m) || m.deadUntil) { stampArr[i * 4 + 3] = 0; m.cutN = 0; continue; } // [FENCES] no cutting in mid-air
+    if (m.remote && St.online) { m.cutN = 0; continue; } // [ONLINE] other players' cuts come from the match, so every lawn is the same; the GPU stamp above still shows their stripe at once
     const cx = m.x + Math.sin(m.h) * .35 * sz, cz = m.z + Math.cos(m.h) * .35 * sz;
     const got = markDisc(cx, cz, .62 * sz, oidOf(m)); // [SHAPES] cells remember who cut them
     if (got) Shapes.touch(m, cx, cz, .62 * sz);

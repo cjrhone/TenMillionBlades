@@ -305,4 +305,4 @@ export function init() {
   window.__shapes = { remote, dbg, fx, check, own: () => own, cut: () => cut, get outbox() { return outbox; }, encode, decode }; // test handle
 }
 
-export const Shapes = { touch, tick, reset, remote, outgoing };
+export const Shapes = { touch, tick, reset, remote, outgoing, decode, pending: () => outbox }; // [ONLINE] decode/pending feed src/net/online.js

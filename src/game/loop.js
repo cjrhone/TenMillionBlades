@@ -72,7 +72,7 @@ export function frame(now) {
     $('sMw').textContent = St.mowers.length; $('sPc').textContent = pct.toFixed(1) + '%'; $('bar').style.width = pct + '%'; MS.stats(); /* MS-HOOK 12 */
     Score.update(); // [SCORE] live leaderboard
     Round.update(); // [ROUND] 2-minute clock
-    if (pct >= 99.5 && !St.finished && !St.title) {
+    if (pct >= 99.5 && !St.finished && !St.title && !St.online) { // [ONLINE] online, the match ends the round
       St.finished = true; const s = Math.round((performance.now() - roundStart) / 1000);
       const res = Score.finish(s); $('toastT').textContent = res.title; $('toastS').innerHTML = res.body; // [SCORE] most grass mowed wins
       $('toast').style.display = 'block';

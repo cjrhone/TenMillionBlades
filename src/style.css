@@ -306,3 +306,6 @@ body.touch #jumpBtn small{display:none}
 #fs .heatBar i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:6px;background:linear-gradient(90deg,#ffb347,#ff5a3c)}
 #fs .heat.hot{color:#ff8a7a}
 #fs .heat.hot .heatBar i{animation:tBlink .5s ease-in-out infinite}
+
+/* [ONLINE] public site: the match decides the bots and the lawn, so those controls go */
+body.public .bots, body.public #fill, body.public #regrow, body.public .solo-only { display: none !important; }

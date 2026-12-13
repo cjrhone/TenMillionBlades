@@ -52,14 +52,14 @@ export function setTgt(e, x, z, h, now) {
   const iv = clamp((now - (e.lt || 0)) / 1000, .07, 1.2); e.lt = now; e.iv = iv;
   e.tx = x; e.tz = z; e.th = h;
   if (!e.has || Math.hypot(x - e.x, z - e.z) > 25) { e.x = x; e.z = z; e.h = h; e.has = true; }
-  e.sx = (x - e.x) / iv; e.sz = (z - e.z) / iv; e.sh = wrap(h - e.h) / iv;
+  e.vx = (x - e.x) / iv; e.vz = (z - e.z) / iv; e.vh = wrap(h - e.h) / iv; // (not sx/sz: sz is the mower's size)
 }
 
 export function stepRemote(e, dt) {
   if (!e.has) return;
-  const dx = e.tx - e.x, dz = e.tz - e.z, mx = e.sx * dt, mz = e.sz * dt;
+  const dx = e.tx - e.x, dz = e.tz - e.z, mx = e.vx * dt, mz = e.vz * dt;
   if (mx * mx + mz * mz >= dx * dx + dz * dz) { e.x = e.tx; e.z = e.tz; } else { e.x += mx; e.z += mz; }
-  const dh = wrap(e.th - e.h), mh = e.sh * dt;
+  const dh = wrap(e.th - e.h), mh = e.vh * dt;
   e.h = Math.abs(mh) >= Math.abs(dh) ? e.th : wrap(e.h + mh);
 }
 

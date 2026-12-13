@@ -2,7 +2,8 @@
 
 Server: `cloudflare/worker.js`. Client: `src/net/matchClient.js`. Tests: `tools/netsim/`.
 The plan and test results are in the project doc "Ten Million Blades online".
-Status: written and stress tested; the game is NOT wired to it yet and nothing is deployed.
+Status: the game is wired to it (`src/net/online.js`) and proven locally with `wrangler dev`; nothing is deployed.
+Settings can be overridden with a `TMB_CFG` variable holding JSON, e.g. `npx wrangler dev --var 'TMB_CFG:{"ROUND_MS":30000}'`.
 
 ## Shape
 

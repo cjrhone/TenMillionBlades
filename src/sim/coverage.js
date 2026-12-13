@@ -14,7 +14,7 @@ export let G, CELL, CG, CPC, cut, coarseUncut, claims, roundStart, own; // [SHAP
 
 export function clearGrid() { cut.fill(0); own.fill(0); coarseUncut.fill(CPC * CPC); St.cutCount = 0; }
 
-export function setCut(i, j, o = 0) { const k = j * G + i; if (MS.cutT) MS.cutT[k] = MS.clock; /* MS-HOOK 1 */ if (cut[k]) return 0; cut[k] = 1; own[k] = o; St.cutCount++; coarseUncut[((j / CPC) | 0) * CG + ((i / CPC) | 0)]--; return 1; }
+export function setCut(i, j, o = 0) { const k = j * G + i; if (MS.cutT) MS.cutT[k] = MS.clock; /* MS-HOOK 1 */ if (cut[k]) return 0; cut[k] = 1; own[k] = o; St.cutCount++; if (St.onCut) St.onCut(k, o); /* [ONLINE] our own cuts are claimed with the match */ coarseUncut[((j / CPC) | 0) * CG + ((i / CPC) | 0)]--; return 1; }
 
 export let discW = 0; // [SCORE] grass-weighted total of the cells the last markDisc() call cut
 export function markDisc(cx, cz, r, o = 0) {

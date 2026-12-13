@@ -10,6 +10,7 @@ import { World } from '../world/lawnWorld.js';
 import { sky } from '../world/scenery.js';
 import { actx, startAudio } from '../fx/audio.js';
 import { resyncLawn } from '../net/transport.js';
+import { Online } from '../net/online.js';
 
 const v3 = new THREE.Vector3(), look = new THREE.Vector3(), anchor = new THREE.Vector3();
 let t = 0, shotT = 0, shotI = -1, shot = null, lastIdx = -1, roll = 0, orbit = 0, menuOpen = false, tutT = 0;
@@ -107,6 +108,7 @@ function play() {
   camera.fov = 55; camera.up.set(0, 1, 0); camera.updateProjectionMatrix();
   player.x = 0; player.z = -72; player.h = 0; player.v = 0; if (player.tag) player.tag.visible = true;
   resyncLawn(); // the demo mowed our copy of the lawn: start clean and ask online peers for theirs
+  Online.start(); // [ONLINE] public site: drop into a running match (or play solo with bots if there is no connection)
   canvas.focus();
 }
 

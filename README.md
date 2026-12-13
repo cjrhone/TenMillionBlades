@@ -48,6 +48,20 @@ Mow a closed loop, then mow at least 75% of what's inside it, and the rest of th
 
 Every mower gets credit for each patch of lawn it cuts first, and taller grass is worth more: each cell counts as 1 + its grass level. That includes you, your bots, other players and their bots. When the whole lawn is mowed (99.5% of the 0.5 m coverage cells), the mower that cut the most grass wins. A podium shows the top five, plus your place if you're not in it. The **Most grass wins** panel shows the leaders and your rank while you play. In online games, each player's client counts its own mowers and shares those totals in its lobby presence (`sc`). With Regrowth on, cut grass grows back and can be mowed again for more credit, so the lawn takes longer to finish.
 
+## Online on the public site (built, not deployed yet)
+
+The normal build (`npm run build`) plays online through a match server on Cloudflare: no lobby, you drop into a running match, each match has about 25 bots that thin out as people join, and bots are handed to another player when their driver leaves. Details and the message format are in `docs/ONLINE.md`; the game-side adapter is `src/net/online.js`. The one-file artifact build keeps using the Claude room.
+
+```bash
+npm install && npm run build
+npx wrangler dev                 # the game and its match server on http://localhost:8787 (nothing is deployed)
+npx wrangler dev --ip 0.0.0.0    # same, reachable from a phone on the same Wi-Fi at http://<this computer's address>:8787
+npm run test:net -- --all        # network stress tests (tools/netsim/README.md)
+node tools/netsim/browser.mjs    # the real game in three headless tabs against wrangler dev
+```
+
+Open the page in two or more tabs and press Play in each. `?solo` forces an offline game.
+
 ## Run it
 
 ```bash
