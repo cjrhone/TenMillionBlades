@@ -43,12 +43,8 @@ $('stats').addEventListener('click', () => $('stats').classList.toggle('open'));
 $('snd').addEventListener('click', () => { if (!actx) startAudio(); if (actx && actx.state === 'suspended') actx.resume(); St.soundOn = !St.soundOn; $('snd').textContent = St.soundOn ? 'Sound on' : 'Sound off'; });
 go = $('go');
  go.disabled = false;
- go.textContent = 'Start mowing';
-go.addEventListener('click', () => {
-  $('start').style.display = 'none';
-  if (!actx) startAudio(); if (actx) { actx.resume(); St.soundOn = true; $('snd').textContent = 'Sound on'; }
-  canvas.focus();
-});
+ go.textContent = 'Play game'; // [TITLE] title.js starts the game
+
 if (isTouch) {
   // [MOBILE] floating joystick: the first finger down anywhere on the lawn becomes the stick's centre,
   // dragging steers, and lifting it sends the stick back to its resting spot. A second finger still turns the camera.

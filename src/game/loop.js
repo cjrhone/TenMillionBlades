@@ -18,6 +18,7 @@ import { dbgReadout, drawDbg, pairTick, separate } from '../net/pairGraph.js';
 import { netTick, remotes, simTick, stepRemote } from '../net/transport.js';
 import { G, resetLawn, roundStart } from '../sim/coverage.js';
 import { MS } from '../sim/multiscale.js';
+import { drive as titleDrive, cameraTick as titleCamera } from '../ui/title.js';
 
 export let last, time, fpsN, fpsT, fps, qT, qN, qF;
 
@@ -25,7 +26,7 @@ export function frame(now) {
   requestAnimationFrame(frame);
   const rdt = Math.max(0, (now - last) / 1000), dt = Math.min(.05, rdt); last = now; time += dt;
   MS.frameBegin(); /* MS-HOOK 8 */
-  updatePlayer(dt);
+  if (St.title) titleDrive(dt); else updatePlayer(dt); // [TITLE] the mower drives itself behind the title screen
   if (!MS.bots(dt)) /* MS-HOOK 9 */ for (const b of bots) updateBot(b, dt);
   // [NETCODE v2] test players, then remote mowers glide to their latest target at the speed their update rate implies
   simTick(dt, now);
@@ -40,7 +41,7 @@ export function frame(now) {
   MS.step(dt); /* MS-HOOK 10 */
   drawMowers();
   updateParticles(dt);
-  if (AT.busy) AT.camera(); else updateCamera(dt); // [AUTOTUNE] fixed benchmark shots while tuning
+  if (AT.busy) AT.camera(); else if (St.title) titleCamera(dt); /* [TITLE] cinematic shots */ else updateCamera(dt); // [AUTOTUNE] fixed benchmark shots while tuning
   Popups.update(dt, !AT.busy && Math.abs(player.v) > .3); // [UPGRADE] floating text, arrows and the slowdown warning
   drawDbg(now); // [NETCODE v2]
   common.uTime.value = time; common.uCam.value.copy(camera.position);
@@ -51,7 +52,7 @@ export function frame(now) {
   if (AT.busy) AT.afterRender(atT0); else AT.watch(rdt); // [AUTOTUNE] time the frame, advance the evolution
   MS.frameEnd(); /* MS-HOOK 11 */
   updateAudio();
-  netTick(now);
+  if (!St.title) netTick(now); // [TITLE] the demo mower stays offline, so it never cuts anyone else's lawn
   // stats + auto quality
   fpsN++; fpsT += rdt;
   if (fpsT > .5) {
@@ -62,7 +63,7 @@ export function frame(now) {
     dbgReadout(now); // [NETCODE v2]
     $('sMw').textContent = St.mowers.length; $('sPc').textContent = pct.toFixed(1) + '%'; $('bar').style.width = pct + '%'; MS.stats(); /* MS-HOOK 12 */
     Score.update(); // [SCORE] live leaderboard
-    if (pct >= 99.5 && !St.finished) {
+    if (pct >= 99.5 && !St.finished && !St.title) {
       St.finished = true; const s = Math.round((performance.now() - roundStart) / 1000);
       const res = Score.finish(s); $('toastT').textContent = res.title; $('toastS').innerHTML = res.body; // [SCORE] most grass mowed wins
       $('toast').style.display = 'block';

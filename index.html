@@ -131,10 +131,20 @@
   <button id="ldSkip">Skip tuning</button>
  </div>
 </div>
-<div id="start">
- <div class="card panel">
+<div id="start"><!-- [TITLE] title screen over the self-driving mower; a tap opens the menu -->
+ <div id="tLogo">
   <h1>Ten Million <em>Blades</em></h1>
-  <p>Every blade of this lawn is drawn on your GPU and cut by a mask the mowers paint as they drive. Mow it alone, with up to 99 robot mowers, or with whoever has this page open right now.</p>
+  <p>Ten million blades of grass, drawn on your GPU. Mow more than anyone.</p>
+ </div>
+ <div id="tTap">Loading 3D engine…</div>
+ <div id="tMenu" class="card panel" hidden>
+  <div class="tBtns">
+   <button id="tTut" class="ghost" aria-describedby="tSoon">Tutorial <span class="soon">Soon</span></button>
+   <button id="go" class="pri" disabled>Loading 3D engine…</button>
+  </div>
+  <p id="tSoon" class="soonMsg" role="status" hidden>The tutorial is coming soon. Press Play game to jump in.</p>
+  <p id="startTune" class="tune" hidden></p>
+  <details class="how"><summary>How to play</summary>
   <p class="goal"><b>Goal:</b> mow more of the lawn than anyone else. When every blade is cut, whoever mowed the most grass wins, robots included.</p>
   <ul>
    <li class="kb"><kbd>W A S D</kbd> or arrows to drive, <kbd>Shift</kbd> for turbo</li>
@@ -145,13 +155,12 @@
    <li>Tall grass is dark, counts for more and slows low-level mowers to a crawl. Get flattened and you restart as a beginner. Trees block the way</li>
    <li class="kb">Packed layout, A/B test, Net graph (<kbd>G</kbd>) and Sim show the engine math at work</li>
   </ul>
-  <p id="startTune" class="tune" hidden></p>
-  <button id="go" class="pri" disabled>Loading 3D engine…</button>
+  </details>
   <small id="startNet">Online play connects automatically when it's available.</small>
  </div>
 </div>
 <div id="fatal"><div><h2>This game needs WebGL 2</h2><p>Your browser or device didn't give the page a WebGL 2 context. Try a recent Chrome, Edge, Firefox or Safari with hardware acceleration on.</p></div></div>
-<script>setTimeout(function(){if(!window.__mowOk){var b=document.getElementById('go');if(b){b.textContent='3D engine failed to load. Reload to retry.';}}},20000);</script>
+<script>setTimeout(function(){if(!window.__mowOk){var b=document.getElementById('go'),t=document.getElementById('tTap');if(b){b.textContent='3D engine failed to load. Reload to retry.';}if(t){t.textContent='3D engine failed to load. Reload to retry.';}}},20000);</script>
 <script type="module" src="/src/main.js"></script>
 </body>
 </html>

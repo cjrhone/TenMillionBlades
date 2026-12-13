@@ -241,6 +241,9 @@ export function netTick(now) {
   for (let s = 0; s < NS; s++) if (pubHz[s] > 0 && now - secT[s] > 1000 / pubHz[s]) { secT[s] = now; sendSector(s); }
 }
 
+// [TITLE] after the title-screen demo: wipe our lawn and ask online peers for a fresh snapshot
+export function resyncLawn() { resetLawn(); if (room) { needSnap = true; needT = performance.now(); } St.presT = 0; }
+
 export function remoteMowerCount() { let n = 0; for (const r of remotes.values()) n += 1 + r.bots.length; return n; }
 
 export function capBots() {

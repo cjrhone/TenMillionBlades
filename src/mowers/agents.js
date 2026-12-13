@@ -87,7 +87,7 @@ clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 keys = {};
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' && e.target.type === 'range') return;
-  keys[e.code] = true; if (e.code === 'KeyV') toggleView(); if (e.code === 'KeyG') toggleDbg(); // [NETCODE v2]
+  keys[e.code] = true; if (St.title) return; /* [TITLE] */ if (e.code === 'KeyV') toggleView(); if (e.code === 'KeyG') toggleDbg(); // [NETCODE v2]
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
 });
 addEventListener('keyup', e => keys[e.code] = false);
