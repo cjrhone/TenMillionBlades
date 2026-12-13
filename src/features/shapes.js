@@ -21,8 +21,9 @@ import { fsScene, fsVS, rtPass } from '../sim/cutMask.js';
 import { player, bots } from '../mowers/agents.js';
 import { actx } from '../fx/audio.js';
 import { pop } from '../fx/popups.js';
+import { Progress } from './shapeProgress.js';
 
-const FILL_AT = .75, MIN_INSIDE = 80, CHECK_EVERY = .35, GLOW_LEAD = .8, LIFE = 2.2;
+const FILL_AT = .75, MIN_INSIDE = 40, CHECK_EVERY = .35, GLOW_LEAD = .8, LIFE = 2.2;
 let N = 0, frameN = 0, vis, lab, nearS, dist, stack, comp, fillData, fillTex, fillMat, rr = 0, clock = 0, outSeq = 0;
 const fx = [], outbox = [], dbg = {};
 
@@ -52,7 +53,7 @@ function check(m) {
     if (i > i0) push(k - 1); if (i < i1) push(k + 1); if (j > j0) push(k - G); if (j < j1) push(k + G);
   }
   // 2) distance from the outside, a few layers deep, so the loop's wall and trail tails don't count as "inside"
-  const D = Math.round(1.6 * (m.sz || 1)) + 1;
+  const D = Math.ceil(1.3 * (m.sz || 1)); // about half a swath
   let qh = 0, qt = 0;
   for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
     const k = j * G + i; if (vis[k] === g) continue;
@@ -66,6 +67,7 @@ function check(m) {
     if (i > i0) add(k - 1); if (i < i1) add(k + 1); if (j > j0) add(k - G); if (j < j1) add(k + G);
   }
   const near = k => nearS[k] === g; // within D of the outside
+  const isP = m === player, mineShapes = isP ? [] : null;
   // 3) each sealed piece: count inside cells
   for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
     const s = j * G + i; if (vis[s] === g || lab[s] === g) continue;
@@ -82,12 +84,25 @@ function check(m) {
       if (cj < j1) { const q = k + G; if (vis[q] !== g && lab[q] !== g) { lab[q] = g; stack[sp++] = q; } }
     }
     if (n > (dbg.n || 0)) Object.assign(dbg, { n, h, inner, intr, tot, D });
+    if (h > 0 && tot >= MIN_INSIDE && isP && !(intr === 0 && inner >= FILL_AT * tot)) {
+      // [SHAPES] your shape in progress: centre, % mowed and an outline for the fairy sparkles
+      let sx = 0, sz = 0, c = 0; const ol = [];
+      for (let x = 0; x < n; x++) {
+        const k = comp[x], ci = k % G, cj = (k / G) | 0;
+        if (!cut[k] || (own[k] === id && !near(k))) { sx += ci; sz += cj; c++; }
+        else if (own[k] === id && dist[k] === 1) ol.push(k);
+      }
+      const step = Math.max(1, ol.length / 160), out = new Float32Array(Math.ceil(ol.length / step) * 2); let o = 0;
+      for (let x = 0; x < ol.length && o < out.length; x += step) { const k = ol[x | 0]; out[o++] = -HALF + (k % G + .5) * CELL; out[o++] = -HALF + (((k / G) | 0) + .5) * CELL; }
+      mineShapes.push({ x: -HALF + (sx / c + .5) * CELL, z: -HALF + (sz / c + .5) * CELL, pct: inner / tot, blocked: intr > 0, ol: out.subarray(0, o), r: Math.sqrt(tot) * CELL * .5 });
+    }
     if (h > 0 && intr === 0 && tot >= MIN_INSIDE && inner >= FILL_AT * tot) {
       const holes = [], glow = [];
       for (let x = 0; x < n; x++) { const k = comp[x]; if (!cut[k]) { holes.push(k); glow.push(k); } else if (own[k] === id && !near(k)) glow.push(k); }
       start(m, holes, glow, true);
     }
   }
+  if (isP) Progress.set(mineShapes);
 }
 // ---------- effect: glow, then cut, confetti ----------
 function glowMesh(cells) {
@@ -238,19 +253,21 @@ function tick(dt) {
   }
   while (outbox.length && clock - outbox[0].t > 6) outbox.shift();
   stepConfetti(dt);
+  Progress.step(dt);
   // one local mower per frame, round robin, only if it has cut something since its last check
   if (++frameN % 3) return; // at most one check every third frame
   const list = [player, ...bots];
   for (let tries = 0; tries < list.length; tries++) {
     rr = (rr + 1) % list.length; const m = list[rr];
-    if (!m.dirty || m.shaping || clock - (m.shT || 0) < (m === player ? CHECK_EVERY : 1.2)) continue; // bots are checked less often
+    const since = clock - (m.shT || 0);
+    if (m.shaping || since < (m === player ? CHECK_EVERY : 1.2) || !(m.dirty || (m === player && since > 1))) continue; // you are re-checked every second anyway, so the counter notices intrusions // bots are checked less often
     m.dirty = false; m.shT = clock; check(m); break;
   }
 }
 
 function reset() {
   for (const e of fx) { scene.remove(e.mesh); e.mesh.geometry.dispose(); e.mesh.material.dispose(); e.m.shaping = false; }
-  fx.length = 0; outbox.length = 0;
+  fx.length = 0; outbox.length = 0; Progress.set([]);
   for (const m of [player, ...bots]) { m.bb = null; m.dirty = false; m.shaping = false; }
 }
 
@@ -268,6 +285,7 @@ export function init() {
   cGeo.setAttribute('color', new THREE.BufferAttribute(cCol, 3).setUsage(THREE.DynamicDrawUsage));
   cPts = new THREE.Points(cGeo, new THREE.PointsMaterial({ size: .13, vertexColors: true, sizeAttenuation: true }));
   cPts.frustumCulled = false; scene.add(cPts);
+  Progress.init();
   window.__shapes = { remote, dbg, fx, check, own: () => own, cut: () => cut, get outbox() { return outbox; }, encode, decode }; // test handle
 }
 
