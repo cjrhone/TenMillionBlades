@@ -294,3 +294,8 @@ body.title #timer,body.title #jumpBtn{display:none!important}
 body.touch #jumpBtn small{display:none}
 @media(pointer:fine){#jumpBtn{width:66px;height:66px;font-size:15px;bottom:92px}}
 #jumpBtn:active{transform:scale(.94)}
+/* [TIERS] progress to the next mower upgrade */
+#fs .fsS.up{align-items:center}
+#fs .upBar{flex:1 0 100%;position:relative;display:block;height:7px;margin-top:5px;border-radius:6px;background:rgba(255,255,255,.14);overflow:hidden}
+#fs .upBar i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:6px;background:linear-gradient(90deg,#8bd450,#ffd23f);transition:width .35s}
+#fs .upBar.max i{background:linear-gradient(90deg,#ffd23f,#fff3b0,#ffd23f)}

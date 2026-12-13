@@ -11,7 +11,7 @@ export function toggleView() { overview = !overview; $('view').textContent = ove
 
 export function updateCamera(dt) {
   if (overview) {
-    ovA += dt * .04; camT.set(Math.sin(ovA) * 120, 110, Math.cos(ovA) * 120);
+    camT.set(Math.sin(ovA) * 95, 140, Math.cos(ovA) * 95); // [OVERVIEW] still camera (drag to turn it): a moving one re-culled and re-lit the whole lawn every frame
     camera.position.lerp(camT, 1 - Math.exp(-dt * 2)); camera.lookAt(0, 0, 0);
   } else {
     if (!drag) camYaw *= Math.exp(-dt * .6);
@@ -26,7 +26,7 @@ export function updateCamera(dt) {
 // top-level setup
 export function init() {
 // ---------- camera ----------
-overview = false; camYaw = 0; camDist = 8; ovA = 0; drag = null;
+overview = false; camYaw = 0; camDist = 8; ovA = Math.PI; drag = null;
 canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, id: e.pointerId }; canvas.setPointerCapture(e.pointerId); });
 canvas.addEventListener('pointermove', e => { if (!drag || drag.id !== e.pointerId) return; camYaw -= (e.clientX - drag.x) * .006; if (overview) ovA -= (e.clientX - drag.x) * .004; drag.x = e.clientX; drag.y = e.clientY; });
 canvas.addEventListener('pointerup', () => drag = null);

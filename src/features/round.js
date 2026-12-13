@@ -5,7 +5,7 @@ import { St } from '../state.js';
 import { $ } from '../core/config.js';
 import { Score } from './score.js';
 
-export const ROUND_SECS = 120;
+export const ROUND_SECS = 300;
 let t0 = performance.now(), lastS = -1;
 
 function reset() { t0 = performance.now(); St.roundOver = false; lastS = -1; }

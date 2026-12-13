@@ -35,7 +35,13 @@ Mow a closed loop, then mow at least 75% of what's inside it, and the rest of th
 - **Crash:** the game nearly freezes for a quarter second, then eases back to full speed over about a second while the camera shakes. A fireball swells and cools, a shockwave ring crosses the grass, sparks, debris and smoke fly (`src/fx/boom.js`, pooled meshes and points), and a layered boom plays. The wreck holds the camera for 1.7 s before you respawn.
 - **Hitting a fence:** crossing a fence line (any fence, yours included) below fence height explodes your mower. You restart at the lawn edge as a beginner (level 0, no speed). Your score and your fences stay. Bots jump fences by themselves.
 - **Bonus coins:** a finished shape pays 3 coins plus 1 per 120 cells of shape, up to 12.
-- **Rounds** (`src/features/round.js`): 2 minutes, starting when you press Play game and again with every new lawn. When the clock runs out everyone stops, and whoever mowed the most grass wins. Each player's clock is their own.
+- **Rounds** (`src/features/round.js`): 5 minutes, starting when you press Play game and again with every new lawn. When the clock runs out everyone stops, and whoever mowed the most grass wins. Each player's clock is their own.
+
+## Mower tiers, music, overview
+
+- **Tiers:** Starter, Sprinter (headlights), Turbo (exhaust stacks), Racer (rear wing), Blaze (glowing side strips), Storm (roll bar), Golden (gold hubs), Legend (a glowing ring in your colour). Parts are instanced like the rest of the mower (`P_TIER` in `src/mowers/models.js`) and show for remote players' mowers too. A bar under the mower readout fills toward the next upgrade.
+- **Music** (`src/fx/music.js`): an original 8-bar loop synthesized live, with its own Music on/off button (needs Sound on, remembered in localStorage `tmb.music`).
+- **Overview:** the camera holds still (drag to turn it). When Multiscale is on, no blades are drawn up there and the multiscale ground field shows the whole lawn. Auto quality doesn't step down while in overview.
 
 ## How to win
 

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { scene } from '../core/renderer.js';
 import { MAXM } from '../sim/cutMask.js';
 
-export let M4, P_ALL, P_HUM, P_BOT, shadow;
+export let M4, P_ALL, P_HUM, P_BOT, P_TIER, shadow;
 
 // ---------- mower models (instanced parts) ----------
 export function part(geo, color, inst, local, basic) {
@@ -44,6 +44,20 @@ P_HUM = [
 P_BOT = [
   part(new THREE.CylinderGeometry(.02, .02, .4, 6), 0x222222, null, [M4(0, .95, -.4)]),
   part(new THREE.SphereGeometry(.09, 10, 8), 0xffffff, 'beacon', [M4(0, 1.18, -.4)], true)
+];
+// [TIERS] each mower level bolts something new on; part.lv is the level it appears at
+const tier = (lv, geo, color, local, basic, inst) => Object.assign(part(geo, color, inst || null, local, basic), { lv });
+const chrome = 0xd8dde3, gold = 0xffc83a;
+P_TIER = [
+  tier(1, new THREE.BoxGeometry(.16, .1, .05), 0xfff4c8, [M4(.26, .7, .77), M4(-.26, .7, .77)], true),                    // Sprinter: headlights
+  tier(2, new THREE.CylinderGeometry(.06, .07, .5, 10), chrome, [M4(.3, .85, -.7), M4(-.3, .85, -.7)]),                     // Turbo: exhaust stacks
+  tier(3, new THREE.BoxGeometry(1.15, .05, .28), 0x1b1b1b, [M4(0, 1.08, -.86)]),                                            // Racer: rear wing
+  tier(3, new THREE.BoxGeometry(.05, .34, .05), 0x1b1b1b, [M4(.4, .9, -.82), M4(-.4, .9, -.82)]),                           //        and its struts
+  tier(4, new THREE.BoxGeometry(.03, .06, 1.3), 0xff7a1a, [M4(.49, .42, -.05), M4(-.49, .42, -.05)], true),                // Blaze: glowing side strips
+  tier(5, new THREE.BoxGeometry(.06, .7, .06), chrome, [M4(.34, 1.05, -.62), M4(-.34, 1.05, -.62)]),                        // Storm: roll bar posts
+  tier(5, new THREE.BoxGeometry(.74, .06, .06), chrome, [M4(0, 1.4, -.62)]),                                                //        and crossbar
+  tier(6, new THREE.CylinderGeometry(.2, .2, .27, 14), gold, [M4(.56, .33, -.45, 0, Math.PI / 2), M4(-.56, .33, -.45, 0, Math.PI / 2), M4(.46, .21, .58, 0, Math.PI / 2), M4(-.46, .21, .58, 0, Math.PI / 2)]), // Golden: gold hubs
+  tier(7, new THREE.TorusGeometry(.95, .05, 6, 40).rotateX(Math.PI / 2), 0xffffff, [M4(0, .08, 0)], true, 'beacon')          // Legend: a glowing ring in your colour
 ];
 shadow = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: .32, depthWrite: false }), MAXM);
 shadow.frustumCulled = false;

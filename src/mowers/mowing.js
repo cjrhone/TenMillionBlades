@@ -6,10 +6,11 @@ import { AT } from '../features/autotune.js';
 import { spawnClip } from '../fx/particles.js';
 import { time } from '../game/loop.js';
 import { chunks, geos, mats } from '../grass/grass.js';
-import { P_ALL, P_BOT, P_HUM, shadow } from './models.js';
+import { P_ALL, P_BOT, P_HUM, P_TIER, shadow } from './models.js';
 import { markDisc, discW } from '../sim/coverage.js';
 import { MAXM, rtPass, stampArr, stampAttr, stampGeo, stampScene } from '../sim/cutMask.js';
 import { MS } from '../sim/multiscale.js';
+import { overview } from '../game/camera.js';
 import { Shapes, oidOf } from '../features/shapes.js';
 import { Fences } from '../features/fences.js';
 
@@ -20,15 +21,16 @@ export let tm, bm, q, v3, one, up, colr, frustum, pm, drawn;
 const szv = new THREE.Vector3(1, 1, 1), eul = new THREE.Euler();
 export function drawMowers() {
   const counts = new Map(); let hi = 0, bi = 0;
-  const allParts = [...P_ALL, ...P_HUM, ...P_BOT];
+  const allParts = [...P_ALL, ...P_HUM, ...P_BOT, ...P_TIER];
   for (const p of allParts) counts.set(p, 0);
   St.mowers.forEach((m, idx) => {
     const hy = Fences.hopY(m), ph = Fences.phase(m); // [FENCES] jump height and 0..1 progress through the jump
     eul.set(ph > 0 ? -.3 * Math.cos(ph * Math.PI) : 0, m.h, 0, 'YXZ'); q.setFromEuler(eul); // nose up on take-off, down for landing
     v3.set(m.x, Math.sin(time * 34 + idx) * .012 + hy, m.z);
     bm.compose(v3, q, szv.setScalar(m.deadUntil ? 1e-4 : (m.sz || 1))); // [UPGRADE] scaled model; [FENCES] hidden while blown up
-    const groups = m.human ? [P_ALL, P_HUM] : [P_ALL, P_BOT];
+    const groups = m.human ? [P_ALL, P_HUM, P_TIER] : [P_ALL, P_BOT, P_TIER];
     for (const grp of groups) for (const p of grp) {
+      if (p.lv !== undefined && !((m.lv || 0) >= p.lv)) continue; // [TIERS] parts unlock with the mower's level
       let c = counts.get(p);
       for (const L of p.local) {
         tm.multiplyMatrices(bm, L); p.im.setMatrixAt(c, tm);
@@ -75,6 +77,7 @@ export function updateChunks() {
   drawn = 0;
   for (const c of chunks) {
     const vis = frustum.intersectsBox(c.box); c.m.visible = vis; if (!vis) continue;
+    if (overview && MS.cull(1e9)) { c.m.visible = false; continue; } // [OVERVIEW] from up high the multiscale ground field draws the whole lawn: no blades at all
     const d = c.box.distanceToPoint(camera.position);
     if (MS.cull(d)) { c.m.visible = false; continue; } /* MS-HOOK 6 */
     const lod = (St.ultra && !AT.busy) ? 0 : d < St.R.near ? 0 : d < St.R.far ? 1 : 2; // [AUTOTUNE] LOD ranges come from R

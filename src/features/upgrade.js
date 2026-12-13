@@ -11,6 +11,7 @@ import { St } from '../state.js';
 import { Popups } from '../fx/popups.js';
 
 export const PER_LEVEL = 10, MAXLV = 7, GEM = .04, MAXGEM = 25; // 7 levels to match the 7 tall-grass tiers
+export const TIER_NAMES = ['Starter', 'Sprinter', 'Turbo', 'Racer', 'Blaze', 'Storm', 'Golden', 'Legend']; // [TIERS] see models.js P_TIER for the parts
 export const levelOf = c => Math.min(MAXLV, Math.floor((c || 0) / PER_LEVEL));
 export const sizeOfLevel = lv => 1 + .25 * lv; // level 7 is 2.75x
 export const sizeOf = c => sizeOfLevel(levelOf(c));      // used for remote mowers from their coin count
@@ -29,7 +30,7 @@ function coin(m) {
   const before = levelOf(m.coins);
   m.coins = (m.coins || 0) + 1; apply(m);
   if (m === player) {
-    if (m.lv > before) { tone(440, 1760, .5, 'square'); Popups.upgradeBurst(m); }
+    if (m.lv > before) { tone(440, 1760, .5, 'square'); Popups.upgradeBurst(m); Popups.pop(`${TIER_NAMES[m.lv]} tier!`, 'coin', { life: 2.2, y0: -40 }); }
     else if (m.lv < MAXLV) { const left = PER_LEVEL - (m.coins % PER_LEVEL); Popups.pop(`+1 coin · ${left} to upgrade`, 'coin'); }
     else Popups.pop('+1 coin', 'coin');
     paint();
@@ -66,7 +67,8 @@ function respawn(m) {
 function paint() {
   const el = $('upSz'); if (!el) return;
   const c = player.coins || 0, lv = levelOf(c);
-  el.textContent = `Lv ${lv}`;
+  el.textContent = `Lv ${lv} ${TIER_NAMES[lv]}`;
+  const f = $('upFill'); if (f) { const k = lv >= MAXLV ? 1 : (c % PER_LEVEL) / PER_LEVEL; f.style.width = (k * 100).toFixed(0) + '%'; f.parentNode.setAttribute('aria-valuenow', String(lv >= MAXLV ? PER_LEVEL : c % PER_LEVEL)); f.parentNode.classList.toggle('max', lv >= MAXLV); }
   $('upCoin').textContent = lv >= MAXLV ? 'max' : `${c % PER_LEVEL}/${PER_LEVEL}`;
   $('upSpd').textContent = `+${Math.round((speedOf(player) - 1) * 100)}%`;
   const t = $('upTip'); if (t) t.textContent = lv >= MAXLV ? 'Clears every grass tier at full speed' : `Clears grass tier ${lv} at full speed. Tiers go to ${MAXLV}`;
@@ -75,7 +77,7 @@ function paint() {
 function bonus(m, n) {
   const before = levelOf(m.coins); m.coins = (m.coins || 0) + n; apply(m);
   if (m === player) {
-    if (m.lv > before) { tone(440, 1760, .5, 'square'); Popups.upgradeBurst(m); }
+    if (m.lv > before) { tone(440, 1760, .5, 'square'); Popups.upgradeBurst(m); Popups.pop(`${TIER_NAMES[m.lv]} tier!`, 'coin', { life: 2.2, y0: -40 }); }
     Popups.pop(`+${n} bonus coins`, 'coin', { life: 2.2 }); paint();
   }
 }

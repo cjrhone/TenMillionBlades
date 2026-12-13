@@ -71,6 +71,10 @@ let dbgOn0 = false; try { dbgOn0 = localStorage.getItem('tmb.debug') === '1'; } 
 setDebug(dbgOn0);
 $('dbgMode').addEventListener('click', () => setDebug(!document.body.classList.contains('debug')));
 addEventListener('keydown', e => { if (e.code === 'Backquote' && !St.title && !(e.target.tagName === 'INPUT' && e.target.type !== 'range')) setDebug(!document.body.classList.contains('debug')); });
+// [MUSIC] its own switch (music also needs Sound on), remembered between visits
+try { St.musicOn = localStorage.getItem('tmb.music') !== '0'; } catch (e) { St.musicOn = true; }
+$('mus').textContent = St.musicOn ? 'Music on' : 'Music off';
+$('mus').addEventListener('click', () => { St.musicOn = !St.musicOn; $('mus').textContent = St.musicOn ? 'Music on' : 'Music off'; try { localStorage.setItem('tmb.music', St.musicOn ? '1' : '0'); } catch (e) { } });
 // [FENCES] buttons and selects give focus back after use, so Space jumps instead of pressing the last button clicked
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button'); if (b && !b.closest('#start') && !b.closest('#evo')) b.blur(); });
 document.addEventListener('change', e => { if (e.target.tagName === 'SELECT' || e.target.type === 'checkbox') e.target.blur(); });

@@ -79,7 +79,7 @@ export function frame(now) {
     }
   }
   abTick(rdt); // PACKING v2
-  if (St.autoQ && !St.evoOn && !AT.busy && !ab && MS.mode !== 2 /* MS-HOOK 13 */ && time > 2.5) { // [AUTOTUNE] auto step-down pauses while a profile is active; [PACKING] and during A/B
+  if (St.autoQ && !St.evoOn && !AT.busy && !ab && !overview /* [OVERVIEW] don't drop quality because of the overview */ && MS.mode !== 2 /* MS-HOOK 13 */ && time > 2.5) { // [AUTOTUNE] auto step-down pauses while a profile is active; [PACKING] and during A/B
     qT += rdt; qN++;
     if (qT > 2.5) { qF = qN / qT; qT = 0; qN = 0;
       if (qF < 34 && St.tier < TIERS.length - 1) { St.tier++; applyTier(); if (St.tier >= 2 && St.pr > 1) { St.pr = 1; renderer.setPixelRatio(1); } } }
