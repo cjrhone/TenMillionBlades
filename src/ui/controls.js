@@ -65,6 +65,12 @@ if (isTouch) {
 }
 // [MOBILE] phones fold the less-used controls behind "More"; the toast can be closed
 $('moreBtn').addEventListener('click', () => { const o = $('rail').classList.toggle('open'); $('moreBtn').setAttribute('aria-expanded', String(o)); $('moreBtn').textContent = o ? 'Less' : 'More'; });
+// [DEBUG MODE] gameplay shows only the essentials; Debug (or the ` key) brings back stats, engine toggles and test panels
+const setDebug = on => { document.body.classList.toggle('debug', on); $('dbgMode').setAttribute('aria-pressed', String(on)); $('dbgMode').textContent = on ? 'Debug on' : 'Debug'; try { localStorage.setItem('tmb.debug', on ? '1' : '0'); } catch (e) { } };
+let dbgOn0 = false; try { dbgOn0 = localStorage.getItem('tmb.debug') === '1'; } catch (e) { }
+setDebug(dbgOn0);
+$('dbgMode').addEventListener('click', () => setDebug(!document.body.classList.contains('debug')));
+addEventListener('keydown', e => { if (e.code === 'Backquote' && !St.title && !(e.target.tagName === 'INPUT' && e.target.type !== 'range')) setDebug(!document.body.classList.contains('debug')); });
 $('toastX').addEventListener('click', () => { $('toast').style.display = 'none'; });
 if (isTouch) document.body.classList.add('touch');
 }

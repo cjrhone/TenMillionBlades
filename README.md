@@ -49,6 +49,7 @@ The game needs WebGL 2. Multiplayer uses the Claude artifact `room` capability. 
 | Drag, scroll, `V` | Look around, zoom, overview |
 | `F` | Fair or Naive pickup spawning |
 | `G` | Net graph overlay |
+| `` ` `` or **Debug** button | Debug mode: engine stats, Fair spawn map, quality, LOD, layout, A/B test, Net graph, Sim, Regrowth, Auto-tune (off by default, remembered in localStorage `tmb.debug`) |
 | Bottom bar | Bots, Fill to 100, Regrow lawn, quality, No LOD, **Packed layout**, **A/B test**, **Net graph**, **Sim** (Multiscale / Uniform / Off), **Regrowth**, Sound, **Auto-tune** |
 
 ## The five features

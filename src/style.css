@@ -271,3 +271,12 @@ body.title #brand,body.title #rcol,body.title #rail,body.title #fs,body.title #j
 #shapeTags .stag.blk b{color:#ff9a8f;font-size:13px}
 #shapeTags .stag.blk i{display:none}
 body.title #shapeTags{display:none}
+/* [DEBUG MODE] without body.debug, only gameplay essentials show: brand + online pill, leaderboard, mower level/speed,
+   and a short control bar (Bots, Fill, Overview, Regrow lawn, Sound, Debug). Everything else is debug-only. */
+body:not(.debug) #stats,body:not(.debug) #dbg,body:not(.debug) #fs .fsH,body:not(.debug) #fsBody,body:not(.debug) #fs .fsS:not(.up),
+body:not(.debug) #fs .upTip,body:not(.debug) #q,body:not(.debug) #rail label.chk,body:not(.debug) #ab,body:not(.debug) #dbgBtn,body:not(.debug) #evoBtn,body:not(.debug) #msMode{display:none!important}
+body:not(.debug) #fs{width:auto;padding:8px 12px}
+body:not(.debug) #fs .fsS.up{margin-top:0}
+body:not(.debug) #brand > span:first-of-type{display:none}
+#dbgMode[aria-pressed=true]{background:var(--acc);color:#1d2a10;border-color:transparent;font-weight:700}
+@media(max-width:700px){body:not(.debug) #fs{max-width:calc(50% - 18px);font-size:12px;padding:6px 10px}body:not(.debug) #fs .fsS.up{font-size:12px;gap:0 8px}}
