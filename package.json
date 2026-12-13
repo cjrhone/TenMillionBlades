@@ -8,13 +8,16 @@
     "dev": "vite",
     "build": "vite build",
     "build:single": "vite build --mode single",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:net": "node tools/netsim/run.mjs",
+    "deploy": "vite build && wrangler deploy"
   },
   "dependencies": {
     "three": "0.170.0"
   },
   "devDependencies": {
     "vite": "^6.0.0",
-    "vite-plugin-singlefile": "^2.0.0"
+    "vite-plugin-singlefile": "^2.0.0",
+    "wrangler": "^4.173.1"
   }
 }

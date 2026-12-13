@@ -1,0 +1,12 @@
+// Cloudflare deploy for the public site: `npm run deploy` (needs CLOUDFLARE_API_TOKEN).
+// One Worker, static assets from dist/, and two SQLite-backed Durable Object classes:
+// Matchmaker (one object) and Match (one object per running match). See docs/ONLINE.md.
+{
+  "name": "ten-million-blades",
+  "main": "cloudflare/worker.js",
+  "compatibility_date": "2025-09-01",
+  "assets": { "directory": "./dist", "binding": "ASSETS" },
+  "durable_objects": { "bindings": [{ "name": "MM", "class_name": "Matchmaker" }, { "name": "MATCH", "class_name": "Match" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Matchmaker", "Match"] }],
+  "observability": { "enabled": true }
+}
