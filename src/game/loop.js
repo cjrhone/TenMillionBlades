@@ -18,6 +18,7 @@ import { dbgReadout, drawDbg, pairTick, separate } from '../net/pairGraph.js';
 import { netTick, remotes, simTick, stepRemote } from '../net/transport.js';
 import { G, resetLawn, roundStart } from '../sim/coverage.js';
 import { MS } from '../sim/multiscale.js';
+import { Shapes } from '../features/shapes.js';
 import { drive as titleDrive, cameraTick as titleCamera } from '../ui/title.js';
 
 export let last, time, fpsN, fpsT, fps, qT, qN, qF;
@@ -38,6 +39,7 @@ export function frame(now) {
   separate();    // [NETCODE v2] collision only walks the near-pair list
   World.collide(St.mowers); // [WORLD] trunks are solid
   cutAndStamp();
+  Shapes.tick(dt); // [SHAPES] sealed-shape detection, glow, auto-cut and confetti
   MS.step(dt); /* MS-HOOK 10 */
   drawMowers();
   updateParticles(dt);

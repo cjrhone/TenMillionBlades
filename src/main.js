@@ -20,6 +20,7 @@ import { init as initUiControls, init2 as initUiControls2 } from './ui/controls.
 import { init as initGrassPackingUi } from './grass/packingUi.js';
 import { init as initFeaturesFairSpawn } from './features/fairSpawn.js';
 import { init as initFeaturesAutotune } from './features/autotune.js';
+import { init as initFeaturesShapes } from './features/shapes.js';
 import { init as initUiTitle } from './ui/title.js';
 import { init as initGameLoop } from './game/loop.js';
 
@@ -46,5 +47,6 @@ initGrassPackingUi();
 initUiControls2();
 initFeaturesFairSpawn();
 initFeaturesAutotune();
+initFeaturesShapes();
 initUiTitle();
 initGameLoop();

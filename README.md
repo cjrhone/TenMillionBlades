@@ -16,6 +16,15 @@ Each lawn is procedurally generated from the shared lawn epoch, so every player 
 
 **Feedback pop-ups** (`src/fx/popups.js`): each coin shows "+1 coin · N to upgrade", each gem shows "+1 SPEED", and a level-up sends a burst of up-arrows over the mower with "UPGRADE!". When grass slows your mower below 60% speed, a small bobbing down-arrow sits over it and "Too tall! Upgrade your mower" pops up (at most every 4 seconds).
 
+## Closed shapes (`src/features/shapes.js`)
+
+Mow a closed loop, then mow at least 75% of what's inside it, and the rest of the inside glows gold, cuts itself and bursts into confetti. You get the credit for every cell it cuts.
+
+- **Math:** the discrete Jordan curve theorem. Each coverage cell remembers which mower cut it first. A few times a second the game floods in from the edge of a mower's trail box through every cell that mower did not cut (4-connected). Whatever the flood can't reach is sealed inside that mower's trail. Its own wall and trail tails (cells within one swath-width of the outside) don't count toward the 75%.
+- **Rules that fall out of it:** another mower crossing your loop leaves a gap of their cells, so the flood leaks in and there is no shape. Any cell inside cut by another mower is an intrusion and blocks the shape. Your own finished shape inside a bigger loop counts as your mowing, so circling it works. The inside must be at least 80 cells (20 m²).
+- **Everyone plays:** bots complete shapes too. Completed shapes go out in lobby presence (`fl`, hole cells as row runs, kept 6 s) so other players' lawns match.
+- **Cost:** one mower is checked every third frame at most (you every 0.35 s, bots every 1.2 s). A worst-case full-lawn check takes about 11 ms on the test machine's CPU.
+
 ## How to win
 
 Every mower gets credit for each patch of lawn it cuts first, and taller grass is worth more: each cell counts as 1 + its grass level. That includes you, your bots, other players and their bots. When the whole lawn is mowed (99.5% of the 0.5 m coverage cells), the mower that cut the most grass wins. A podium shows the top five, plus your place if you're not in it. The **Most grass wins** panel shows the leaders and your rank while you play. In online games, each player's client counts its own mowers and shares those totals in its lobby presence (`sc`). With Regrowth on, cut grass grows back and can be mowed again for more credit, so the lawn takes longer to finish.

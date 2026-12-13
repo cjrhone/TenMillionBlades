@@ -10,6 +10,7 @@ import { P_ALL, P_BOT, P_HUM, shadow } from './models.js';
 import { markDisc, discW } from '../sim/coverage.js';
 import { MAXM, rtPass, stampArr, stampAttr, stampGeo, stampScene } from '../sim/cutMask.js';
 import { MS } from '../sim/multiscale.js';
+import { Shapes, oidOf } from '../features/shapes.js';
 
 export let tm, bm, q, v3, one, up, colr, frustum, pm, drawn;
 
@@ -52,7 +53,9 @@ export function cutAndStamp() {
     const m = St.mowers[i];
     const sz = m.sz || 1; // [UPGRADE] bigger mowers cut a wider swath
     stampArr[i * 4] = m.x; stampArr[i * 4 + 1] = m.z; stampArr[i * 4 + 2] = m.h; stampArr[i * 4 + 3] = sz;
-    const got = markDisc(m.x + Math.sin(m.h) * .35 * sz, m.z + Math.cos(m.h) * .35 * sz, .62 * sz);
+    const cx = m.x + Math.sin(m.h) * .35 * sz, cz = m.z + Math.cos(m.h) * .35 * sz;
+    const got = markDisc(cx, cz, .62 * sz, oidOf(m)); // [SHAPES] cells remember who cut them
+    if (got) Shapes.touch(m, cx, cz, .62 * sz);
     if (got) m.mowed = (m.mowed || 0) + discW; // [SCORE] taller grass counts for more (weight 1 + level) // [SCORE] first mower to cut a cell gets the credit (in mower-list order within a frame)
     if (got && Math.random() < .8) { const dx = m.x - camera.position.x, dz = m.z - camera.position.z; if (dx * dx + dz * dz < 2500) spawnClip(m); }
   }
