@@ -97,9 +97,9 @@ function check(m) {
       mineShapes.push({ x: -HALF + (sx / c + .5) * CELL, z: -HALF + (sz / c + .5) * CELL, pct: inner / tot, blocked: intr > 0, ol: out.subarray(0, o), r: Math.sqrt(tot) * CELL * .5 });
     }
     if (h > 0 && intr === 0 && tot >= MIN_INSIDE && inner >= FILL_AT * tot) {
-      const holes = [], glow = [];
+      const holes = [], glow = [], area = Array.from(comp.subarray(0, n)); // area: the whole shape, wall included
       for (let x = 0; x < n; x++) { const k = comp[x]; if (!cut[k]) { holes.push(k); glow.push(k); } else if (own[k] === id && !near(k)) glow.push(k); }
-      start(m, holes, glow, true);
+      start(m, holes, glow, true, area);
     }
   }
   if (isP) Progress.set(mineShapes);
@@ -136,11 +136,11 @@ function glowMesh(cells) {
   scene.add(mesh); return mesh;
 }
 
-function start(m, holes, glow, local) {
-  const e = { m, holes, glow, t: 0, done: false, mesh: glowMesh(glow) };
+function start(m, holes, glow, local, area) {
+  const e = { m, holes, glow, area: area || glow, t: 0, done: false, mesh: glowMesh(glow) };
   fx.push(e); m.shaping = true;
   if (local && !m.remote) { // tell online players: hole cells as row runs
-    const d = encode(holes); if (d.length < 1800) { outbox.push({ q: ++outSeq, i: m === player ? 0 : bots.indexOf(m) + 1, d, t: clock }); }
+    const d = encode(e.area); if (d.length < 1800) { outbox.push({ q: ++outSeq, i: m === player ? 0 : bots.indexOf(m) + 1, d, t: clock }); }
   }
 }
 
@@ -148,10 +148,12 @@ function land(e) {
   const m = e.m, o = oidOf(m); let w = 0, n = 0;
   for (const k of e.holes) {
     const i = k % G, j = (k / G) | 0;
-    if (setCut(i, j, o)) { n++; w += World.cellWeight(k); fillData[k] = 255; }
+    if (setCut(i, j, o)) { n++; w += World.cellWeight(k); }
   }
+  // the GPU mask gets the whole shape, so slivers the mower's soft-edged stamp left between stripes go too
+  for (const k of e.area) fillData[k] = 255;
   m.mowed = (m.mowed || 0) + w;
-  if (n) { fillTex.needsUpdate = true; rtPass(fsScene, fillMat); for (const k of e.holes) fillData[k] = 0; }
+  fillTex.needsUpdate = true; rtPass(fsScene, fillMat); for (const k of e.area) fillData[k] = 0;
   confetti(e.glow);
   if (m === player) {
     pop('SHAPE COMPLETE!', 'big', { life: 2, rise: 100 });
@@ -238,7 +240,7 @@ function remote(r, list) {
     r.flq = f[0];
     const m = f[1] === 0 ? r.me : r.bots[f[1] - 1]; if (!m) continue;
     const cells = decode(f[2]); if (!cells) continue;
-    start(m, cells.filter(k => !cut[k]), cells, false);
+    start(m, cells.filter(k => !cut[k]), cells, false, cells);
   }
 }
 const outgoing = () => outbox.length ? outbox.map(f => [f.q, f.i, f.d]) : null;

@@ -3,19 +3,40 @@
 // The shape completes at 75%. A shape with someone else's mowing inside shows "Blocked" and no sparkles.
 import * as THREE from 'three';
 import { camera, scene } from '../core/renderer.js';
+import { St } from '../state.js';
+import { actx } from '../fx/audio.js';
 
 const PN = 1200, GOAL = 75;
 let shapes = [], layer, tags = [], pos, life, max, seed, geo, pts, head = 0, t = 0;
 const v = new THREE.Vector3();
 
-function set(list) { shapes = list || []; }
+let lastChimeT = -9;
+// a shape is "new" if no shape from the last check had its centre within 4 m; new unblocked shapes get a soft shimmer
+function set(list) {
+  list = list || [];
+  const fresh = list.some(s => !s.blocked && !shapes.some(o => (o.x - s.x) ** 2 + (o.z - s.z) ** 2 < 16));
+  shapes = list;
+  if (fresh && t - lastChimeT > 1.2) { lastChimeT = t; shimmer(); }
+}
+function shimmer() {
+  if (!actx || !St.soundOn) return;
+  try {
+    const t0 = actx.currentTime, out = actx.createGain(); out.gain.value = .05; out.connect(actx.destination);
+    [1568, 1976, 2349, 3136].forEach((f, i) => { // G6 B6 D7 G7, rising and soft
+      const o = actx.createOscillator(), g = actx.createGain(), tt = t0 + i * .055;
+      o.type = 'sine'; o.frequency.setValueAtTime(f, tt); o.frequency.exponentialRampToValueAtTime(f * 1.01, tt + .4);
+      g.gain.setValueAtTime(.0001, tt); g.gain.exponentialRampToValueAtTime(1, tt + .015); g.gain.exponentialRampToValueAtTime(.0001, tt + .45);
+      o.connect(g); g.connect(out); o.start(tt); o.stop(tt + .5);
+    });
+  } catch (e) { }
+}
 
 function spawn(s, n) {
   const ol = s.ol, cnt = ol.length / 2; if (!cnt) return;
   for (let c = 0; c < n; c++) {
     const k = (Math.random() * cnt) | 0, i = head; head = (head + 1) % PN;
-    pos[i * 3] = ol[k * 2] + (Math.random() - .5) * .8; pos[i * 3 + 1] = .5 + Math.random() * .9; pos[i * 3 + 2] = ol[k * 2 + 1] + (Math.random() - .5) * .8;
-    max[i] = life[i] = 1.2 + Math.random() * 1.2; seed[i] = Math.random();
+    pos[i * 3] = ol[k * 2] + (Math.random() - .5) * .45; pos[i * 3 + 1] = .04 + Math.random() * .18; pos[i * 3 + 2] = ol[k * 2 + 1] + (Math.random() - .5) * .45; // hug the ground along the border
+    max[i] = life[i] = .9 + Math.random() * .9; seed[i] = Math.random();
   }
 }
 
@@ -31,7 +52,7 @@ function step(dt) {
     if (life[i] <= 0) continue;
     life[i] -= dt; if (life[i] <= 0) { pos[i * 3 + 1] = -50; continue; }
     const ph = seed[i] * 6.28;
-    pos[i * 3] += Math.sin(t * 1.7 + ph) * .25 * dt; pos[i * 3 + 1] += (.28 + seed[i] * .2) * dt; pos[i * 3 + 2] += Math.cos(t * 1.3 + ph) * .25 * dt;
+    pos[i * 3] += Math.sin(t * 1.7 + ph) * .12 * dt; pos[i * 3 + 1] += (.06 + seed[i] * .08) * dt; pos[i * 3 + 2] += Math.cos(t * 1.3 + ph) * .12 * dt;
   }
   geo.attributes.position.needsUpdate = true; geo.attributes.aLife.needsUpdate = true;
   pts.material.uniforms.uT.value = t;
@@ -46,7 +67,7 @@ function step(dt) {
     v.set(s.x, .9, s.z); const d = v.distanceTo(camera.position); v.project(camera);
     if (v.z > 1 || d > 70 || Math.abs(v.x) > 1.2 || Math.abs(v.y) > 1.2) { el.style.display = 'none'; continue; }
     el.style.display = '';
-    el.style.transform = `translate(${((v.x * .5 + .5) * innerWidth).toFixed(1)}px,${((-v.y * .5 + .5) * innerHeight).toFixed(1)}px) translate(-50%,-50%) scale(${Math.max(.7, Math.min(1.1, 18 / d)).toFixed(2)})`;
+    el.style.transform = `translate(${((v.x * .5 + .5) * innerWidth).toFixed(1)}px,${((-v.y * .5 + .5) * innerHeight).toFixed(1)}px) translate(-50%,-50%) scale(${Math.max(.85, Math.min(1.25, 22 / d)).toFixed(2)})`;
     const p = Math.min(99, Math.floor(s.pct * 100));
     el.classList.toggle('blk', s.blocked);
     el.firstChild.textContent = s.blocked ? 'Blocked' : `${p}%`;
@@ -72,7 +93,7 @@ function init() {
         vA = sin(k * 3.14159) * tw;
         vC = mix(vec3(1.0, 0.9, 0.5), vec3(0.75, 1.0, 0.85), aSeed);
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
-        gl_PointSize = max(2.5, (9.0 + 9.0 * tw) * (16.0 / max(1.0, -mv.z)));
+        gl_PointSize = max(1.5, (4.0 + 4.0 * tw) * (16.0 / max(1.0, -mv.z)));
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: `varying float vA; varying vec3 vC;

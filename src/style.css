@@ -262,13 +262,13 @@ body.title #brand,body.title #rcol,body.title #rail,body.title #fs,body.title #j
 @media (max-height:500px){#start::before,#start::after{height:3vh}#tLogo h1{font-size:clamp(32px,7vw,56px)}#tLogo p{display:none}}
 /* [SHAPES] live counter in the middle of each of your shapes */
 #shapeTags{position:fixed;inset:0;pointer-events:none;z-index:2;overflow:hidden}
-#shapeTags .stag{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 9px 6px;border-radius:10px;background:rgba(16,34,14,.62);border:1px solid rgba(255,230,140,.35);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);will-change:transform}
-#shapeTags .stag b{font-weight:800;font-size:15px;line-height:1;color:#ffe48a;font-variant-numeric:tabular-nums;text-shadow:0 1px 0 rgba(0,0,0,.4)}
-#shapeTags .stag i{position:relative;display:block;width:46px;height:4px;border-radius:4px;background:rgba(255,255,255,.18);overflow:hidden}
+#shapeTags .stag{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:7px 14px 10px;border-radius:14px;background:rgba(16,34,14,.62);border:1px solid rgba(255,230,140,.35);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);will-change:transform}
+#shapeTags .stag b{font-weight:800;font-size:26px;line-height:1;color:#ffe48a;font-variant-numeric:tabular-nums;text-shadow:0 1px 0 rgba(0,0,0,.4)}
+#shapeTags .stag i{position:relative;display:block;width:96px;height:8px;border-radius:6px;background:rgba(255,255,255,.18);overflow:hidden}
 #shapeTags .stag u{position:absolute;left:0;top:0;bottom:0;background:#ffd23f;border-radius:4px;transition:width .3s}
-#shapeTags .stag s{position:absolute;left:75%;top:0;bottom:0;width:2px;background:#fff;opacity:.85}
+#shapeTags .stag s{position:absolute;left:75%;top:-1px;bottom:-1px;width:3px;background:#fff;opacity:.85}
 #shapeTags .stag.blk{border-color:rgba(255,120,110,.45)}
-#shapeTags .stag.blk b{color:#ff9a8f;font-size:13px}
+#shapeTags .stag.blk b{color:#ff9a8f;font-size:20px}
 #shapeTags .stag.blk i{display:none}
 body.title #shapeTags{display:none}
 /* [DEBUG MODE] without body.debug, only gameplay essentials show: brand + online pill, leaderboard, mower level/speed,
@@ -280,3 +280,4 @@ body:not(.debug) #fs .fsS.up{margin-top:0}
 body:not(.debug) #brand > span:first-of-type{display:none}
 #dbgMode[aria-pressed=true]{background:var(--acc);color:#1d2a10;border-color:transparent;font-weight:700}
 @media(max-width:700px){body:not(.debug) #fs{max-width:calc(50% - 18px);font-size:12px;padding:6px 10px}body:not(.debug) #fs .fsS.up{font-size:12px;gap:0 8px}}
+@media(max-width:700px){#shapeTags .stag b{font-size:20px}#shapeTags .stag i{width:72px;height:6px}}
