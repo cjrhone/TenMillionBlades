@@ -11,6 +11,7 @@ import { markDisc, discW } from '../sim/coverage.js';
 import { MAXM, rtPass, stampArr, stampAttr, stampGeo, stampScene } from '../sim/cutMask.js';
 import { MS } from '../sim/multiscale.js';
 import { Shapes, oidOf } from '../features/shapes.js';
+import { Fences } from '../features/fences.js';
 
 export let tm, bm, q, v3, one, up, colr, frustum, pm, drawn;
 
@@ -22,7 +23,7 @@ export function drawMowers() {
   const allParts = [...P_ALL, ...P_HUM, ...P_BOT];
   for (const p of allParts) counts.set(p, 0);
   St.mowers.forEach((m, idx) => {
-    q.setFromAxisAngle(up, m.h); v3.set(m.x, Math.sin(time * 34 + idx) * .012, m.z); bm.compose(v3, q, szv.setScalar(m.sz || 1)); // [UPGRADE] scaled model
+    q.setFromAxisAngle(up, m.h); v3.set(m.x, Math.sin(time * 34 + idx) * .012 + Fences.hopY(m), m.z); // [FENCES] hop over fences bm.compose(v3, q, szv.setScalar(m.sz || 1)); // [UPGRADE] scaled model
     const groups = m.human ? [P_ALL, P_HUM] : [P_ALL, P_BOT];
     for (const grp of groups) for (const p of grp) {
       let c = counts.get(p);
@@ -53,6 +54,7 @@ export function cutAndStamp() {
     const m = St.mowers[i];
     const sz = m.sz || 1; // [UPGRADE] bigger mowers cut a wider swath
     stampArr[i * 4] = m.x; stampArr[i * 4 + 1] = m.z; stampArr[i * 4 + 2] = m.h; stampArr[i * 4 + 3] = sz;
+    if (Fences.air(m)) { stampArr[i * 4 + 3] = 0; continue; } // [FENCES] no cutting in mid-air
     const cx = m.x + Math.sin(m.h) * .35 * sz, cz = m.z + Math.cos(m.h) * .35 * sz;
     const got = markDisc(cx, cz, .62 * sz, oidOf(m)); // [SHAPES] cells remember who cut them
     if (got) Shapes.touch(m, cx, cz, .62 * sz);

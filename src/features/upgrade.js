@@ -71,5 +71,13 @@ function paint() {
   $('upSpd').textContent = `+${Math.round((speedOf(player) - 1) * 100)}%`;
   const t = $('upTip'); if (t) t.textContent = lv >= MAXLV ? 'Clears every grass tier at full speed' : `Clears grass tier ${lv} at full speed. Tiers go to ${MAXLV}`;
 }
-export const Upgrade = { coin, gem, reset, paint, crush, respawn, levelOf, sizeOf, speedOf };
+// [SHAPES] a finished shape pays out n coins at once
+function bonus(m, n) {
+  const before = levelOf(m.coins); m.coins = (m.coins || 0) + n; apply(m);
+  if (m === player) {
+    if (m.lv > before) { tone(440, 1760, .5, 'square'); Popups.upgradeBurst(m); }
+    Popups.pop(`+${n} bonus coins`, 'coin', { life: 2.2 }); paint();
+  }
+}
+export const Upgrade = { coin, gem, reset, paint, crush, respawn, bonus, flash, tone, levelOf, sizeOf, speedOf };
 window.__up = Upgrade; // debug handle

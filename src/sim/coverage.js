@@ -8,6 +8,7 @@ import { MS } from './multiscale.js';
 import { World } from '../world/lawnWorld.js';
 import { Score } from '../features/score.js';
 import { Shapes } from '../features/shapes.js';
+import { Round } from '../features/round.js';
 
 export let G, CELL, CG, CPC, cut, coarseUncut, claims, roundStart, own; // [SHAPES] own: id of the mower that cut each cell first (0 = unknown, e.g. trunks or a net snapshot)
 
@@ -32,6 +33,7 @@ export function resetLawn() {
   for (const b of bots) { b.tgt = -1; if (b.co >= 0) claims[b.co]--; b.co = -1; }
   FairSpawn.reset(); // FAIR-SPAWN hook 1/2: new pickup layout for the new lawn
   Score.reset(); // [SCORE] new lawn, new contest
+  Round.reset(); // [ROUND] a new lawn starts a new 2-minute round
   Shapes.reset(); // [SHAPES] drop pending shape effects and trail bounds
 }
 

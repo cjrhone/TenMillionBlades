@@ -22,9 +22,11 @@ import { player, bots } from '../mowers/agents.js';
 import { actx } from '../fx/audio.js';
 import { pop } from '../fx/popups.js';
 import { Progress } from './shapeProgress.js';
+import { Fences } from './fences.js';
+import { Upgrade } from './upgrade.js';
 
 const FILL_AT = .75, MIN_INSIDE = 40, CHECK_EVERY = .35, GLOW_LEAD = .8, LIFE = 2.2;
-let N = 0, frameN = 0, vis, lab, nearS, dist, stack, comp, fillData, fillTex, fillMat, rr = 0, clock = 0, outSeq = 0;
+let claimS, cd, N = 0, frameN = 0, vis, lab, nearS, dist, stack, comp, fillData, fillTex, fillMat, rr = 0, clock = 0, outSeq = 0;
 const fx = [], outbox = [], dbg = {};
 
 export const oidOf = m => m.oid || (m.oid = (St.oidN = ((St.oidN || 0) % 65000) + 1));
@@ -97,8 +99,15 @@ function check(m) {
       mineShapes.push({ x: -HALF + (sx / c + .5) * CELL, z: -HALF + (sz / c + .5) * CELL, pct: inner / tot, blocked: intr > 0, ol: out.subarray(0, o), r: Math.sqrt(tot) * CELL * .5 });
     }
     if (h > 0 && intr === 0 && tot >= MIN_INSIDE && inner >= FILL_AT * tot) {
-      const holes = [], glow = [], area = Array.from(comp.subarray(0, n)); // area: the whole shape, wall included
+      const holes = [], glow = [];
       for (let x = 0; x < n; x++) { const k = comp[x]; if (!cut[k]) { holes.push(k); glow.push(k); } else if (own[k] === id && !near(k)) glow.push(k); }
+      // area: the inside grown back out by D cells, so it takes in the loop's wall but not trail tails hanging off it
+      const gs = ++N, area = glow.slice(); for (const k of area) { claimS[k] = gs; cd[k] = 0; }
+      for (let x = 0; x < area.length; x++) {
+        const k = area[x]; if (cd[k] >= D) continue; const ci = k % G, cj = (k / G) | 0;
+        const add = q => { if (claimS[q] !== gs && lab[q] === g && cut[q] && (own[q] === id || own[q] === 0)) { claimS[q] = gs; cd[q] = cd[k] + 1; area.push(q); } };
+        if (ci > i0) add(k - 1); if (ci < i1) add(k + 1); if (cj > j0) add(k - G); if (cj < j1) add(k + G);
+      }
       start(m, holes, glow, true, area);
     }
   }
@@ -155,6 +164,8 @@ function land(e) {
   m.mowed = (m.mowed || 0) + w;
   fillTex.needsUpdate = true; rtPass(fsScene, fillMat); for (const k of e.area) fillData[k] = 0;
   confetti(e.glow);
+  if (!m.remote) Upgrade.bonus(m, Math.min(12, 3 + Math.floor(e.area.length / 120))); // [SHAPES] bonus coins, more for bigger shapes
+  Fences.claim(m, e.area); // [FENCES] fence the new lawn, merging with this mower's touching lawns
   if (m === player) {
     pop('SHAPE COMPLETE!', 'big', { life: 2, rise: 100 });
     if (w) pop(`+${(w / World.totalW * 100).toFixed(2)}% of the lawn`, 'coin', { life: 2 });
@@ -256,6 +267,7 @@ function tick(dt) {
   while (outbox.length && clock - outbox[0].t > 6) outbox.shift();
   stepConfetti(dt);
   Progress.step(dt);
+  Fences.tick(dt);
   // one local mower per frame, round robin, only if it has cut something since its last check
   if (++frameN % 3) return; // at most one check every third frame
   const list = [player, ...bots];
@@ -270,11 +282,12 @@ function tick(dt) {
 function reset() {
   for (const e of fx) { scene.remove(e.mesh); e.mesh.geometry.dispose(); e.mesh.material.dispose(); e.m.shaping = false; }
   fx.length = 0; outbox.length = 0; Progress.set([]);
+  Fences.reset();
   for (const m of [player, ...bots]) { m.bb = null; m.dirty = false; m.shaping = false; }
 }
 
 export function init() {
-  vis = new Int32Array(G * G); lab = new Int32Array(G * G); nearS = new Int32Array(G * G); dist = new Uint8Array(G * G); stack = new Int32Array(G * G); comp = new Int32Array(G * G);
+  vis = new Int32Array(G * G); lab = new Int32Array(G * G); nearS = new Int32Array(G * G); claimS = new Int32Array(G * G); cd = new Uint8Array(G * G); dist = new Uint8Array(G * G); stack = new Int32Array(G * G); comp = new Int32Array(G * G);
   fillData = new Uint8Array(G * G);
   fillTex = new THREE.DataTexture(fillData, G, G, THREE.RedFormat, THREE.UnsignedByteType);
   fillTex.magFilter = fillTex.minFilter = THREE.NearestFilter;
@@ -288,6 +301,7 @@ export function init() {
   cPts = new THREE.Points(cGeo, new THREE.PointsMaterial({ size: .13, vertexColors: true, sizeAttenuation: true }));
   cPts.frustumCulled = false; scene.add(cPts);
   Progress.init();
+  Fences.init();
   window.__shapes = { remote, dbg, fx, check, own: () => own, cut: () => cut, get outbox() { return outbox; }, encode, decode }; // test handle
 }
 

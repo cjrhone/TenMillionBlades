@@ -6,6 +6,7 @@ import { HALF } from '../core/config.js';
 import { toggleView } from '../game/camera.js';
 import { time } from '../game/loop.js';
 import { makeTag } from './models.js';
+import { Fences } from '../features/fences.js';
 import { coarseOf, occ, toggleDbg } from '../net/pairGraph.js';
 import { CELL, CG, CPC, G, claims, coarseUncut, cut } from '../sim/coverage.js';
 
@@ -65,6 +66,7 @@ export function updatePlayer(dt) {
   let th = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - St.joyY;
   let st = (keys.KeyA || keys.ArrowLeft ? 1 : 0) - (keys.KeyD || keys.ArrowRight ? 1 : 0) - St.joyX;
   th = clamp(th, -1, 1); st = clamp(st, -1, 1);
+  if (keys.Space || St.jumpReq) Fences.jump(player); St.jumpReq = false; // [FENCES] Space or the touch Jump button
   const max = (keys.ShiftLeft || keys.ShiftRight ? 9.5 : 6.5) * Upgrade.speedOf(player); // [UPGRADE] gems
   const tv = (th > 0 ? th * max : th * 2.8) * World.drag(player); // [WORLD] tall grass is a crawl until coins grow the mower
   player.v += (tv - player.v) * Math.min(1, dt * (th ? 2.2 : 3));

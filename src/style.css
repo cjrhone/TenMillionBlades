@@ -281,3 +281,13 @@ body:not(.debug) #brand > span:first-of-type{display:none}
 #dbgMode[aria-pressed=true]{background:var(--acc);color:#1d2a10;border-color:transparent;font-weight:700}
 @media(max-width:700px){body:not(.debug) #fs{max-width:calc(50% - 18px);font-size:12px;padding:6px 10px}body:not(.debug) #fs .fsS.up{font-size:12px;gap:0 8px}}
 @media(max-width:700px){#shapeTags .stag b{font-size:20px}#shapeTags .stag i{width:72px;height:6px}}
+/* [ROUND] clock, top centre */
+#timer{position:fixed;left:50%;top:14px;transform:translateX(-50%);padding:6px 16px;font-weight:800;font-size:24px;font-variant-numeric:tabular-nums;letter-spacing:.5px;z-index:2}
+#timer.low{color:#ff8a7a;animation:tBlink 1s ease-in-out infinite}
+@keyframes tBlink{50%{opacity:.55}}
+body.title #timer,body.title #jumpBtn{display:none!important}
+@media(max-width:700px){#timer{top:12px;right:10px;left:auto;transform:none;font-size:18px;padding:5px 12px}}
+/* [FENCES] jump button on touch screens */
+#jumpBtn{display:none;position:fixed;right:18px;bottom:96px;width:78px;height:78px;border-radius:50%;font-weight:800;font-size:17px;background:rgba(255,210,63,.88);color:#1d2a10;border:2px solid rgba(255,255,255,.5);z-index:3;touch-action:none}
+body.touch #jumpBtn{display:block}
+#jumpBtn:active{transform:scale(.94)}

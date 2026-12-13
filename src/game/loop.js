@@ -19,6 +19,7 @@ import { netTick, remotes, simTick, stepRemote } from '../net/transport.js';
 import { G, resetLawn, roundStart } from '../sim/coverage.js';
 import { MS } from '../sim/multiscale.js';
 import { Shapes } from '../features/shapes.js';
+import { Round } from '../features/round.js';
 import { drive as titleDrive, cameraTick as titleCamera } from '../ui/title.js';
 
 export let last, time, fpsN, fpsT, fps, qT, qN, qF;
@@ -27,8 +28,8 @@ export function frame(now) {
   requestAnimationFrame(frame);
   const rdt = Math.max(0, (now - last) / 1000), dt = Math.min(.05, rdt); last = now; time += dt;
   MS.frameBegin(); /* MS-HOOK 8 */
-  if (St.title) titleDrive(dt); else updatePlayer(dt); // [TITLE] the mower drives itself behind the title screen
-  if (!MS.bots(dt)) /* MS-HOOK 9 */ for (const b of bots) updateBot(b, dt);
+  if (St.title) titleDrive(dt); else if (!St.roundOver) updatePlayer(dt); else player.v = 0; // [ROUND] everyone stops when time is up // [TITLE] the mower drives itself behind the title screen
+  if (St.roundOver) { for (const b of bots) b.v = 0; } else if (!MS.bots(dt)) /* MS-HOOK 9 */ for (const b of bots) updateBot(b, dt);
   // [NETCODE v2] test players, then remote mowers glide to their latest target at the speed their update rate implies
   simTick(dt, now);
   for (const r of remotes.values()) { stepRemote(r.me, dt); for (const b of r.bots) stepRemote(b, dt); }
@@ -65,6 +66,7 @@ export function frame(now) {
     dbgReadout(now); // [NETCODE v2]
     $('sMw').textContent = St.mowers.length; $('sPc').textContent = pct.toFixed(1) + '%'; $('bar').style.width = pct + '%'; MS.stats(); /* MS-HOOK 12 */
     Score.update(); // [SCORE] live leaderboard
+    Round.update(); // [ROUND] 2-minute clock
     if (pct >= 99.5 && !St.finished && !St.title) {
       St.finished = true; const s = Math.round((performance.now() - roundStart) / 1000);
       const res = Score.finish(s); $('toastT').textContent = res.title; $('toastS').innerHTML = res.body; // [SCORE] most grass mowed wins
